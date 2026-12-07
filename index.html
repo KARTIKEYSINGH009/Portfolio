@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kartikey Singh — AI/ML Developer</title>
-<meta name="description" content="Kartikey Singh is an AI/ML developer building voice agents, workflow automations, and RAG chatbots, with software projects in Java and Python.">
+<meta name="description" content="Kartikey Singh is an AI/ML developer building automotive AI, F1 strategy tools, and LLM security systems, plus voice agents, workflow automations, and RAG chatbots for clients on Fiverr.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -195,15 +195,15 @@
   <div class="wrap">
     <div class="kicker">AI / ML Developer — India</div>
     <h1>I build AI systems that <span class="it">do real work.</span></h1>
-    <p class="lede">I'm Kartikey Singh, a developer specialising in applied AI — <strong>voice agents</strong> that answer phones, <strong>workflow automations</strong> that remove busywork, and <strong>RAG chatbots</strong> that answer from your documents. Grounded in software engineering: Java, Python, and machine learning.</p>
+    <p class="lede">I'm Kartikey Singh, an AI/ML developer building applied AI — <strong>automotive AI</strong> like AeroSurrogate and PitWall AI, <strong>LLM security</strong> like Verity, and <strong>multi-agent platforms</strong> like Orbely. I also build <strong>voice agents</strong>, <strong>workflow automations</strong>, and <strong>RAG chatbots</strong> for clients on Fiverr.</p>
     <div class="cta-row">
       <a class="btn btn-dark" href="#work">View selected work</a>
       <a class="btn btn-line" href="https://github.com/KARTIKEYSINGH009" target="_blank" rel="noopener">GitHub profile</a>
     </div>
     <div class="hero-meta">
-      <div><div class="k">Focus</div><div class="v">Voice AI · Automation · RAG</div></div>
-      <div><div class="k">Core stack</div><div class="v">Python · Java · FastAPI · LangChain</div></div>
-      <div><div class="k">Projects</div><div class="v">6 featured on GitHub</div></div>
+      <div><div class="k">Focus</div><div class="v">Automotive AI · LLM security · Voice AI</div></div>
+      <div><div class="k">Core stack</div><div class="v">Python · PyTorch · LightGBM · Next.js</div></div>
+      <div><div class="k">Featured</div><div class="v">PitWall · AeroSurrogate · Verity</div></div>
       <div><div class="k">Freelance</div><div class="v">4 services on Fiverr</div></div>
     </div>
   </div>
@@ -221,7 +221,7 @@
       <aside class="case-meta">
         <dl>
           <dt>Role</dt><dd>Design &amp; development</dd>
-          <dt>Stack</dt><dd>Python, FastAPI, scikit-learn</dd>
+          <dt>Stack</dt><dd>Python, FastAPI, scikit-learn, Groq</dd>
           <dt>Type</dt><dd>AI security gateway</dd>
           <dt>Year</dt><dd>2026</dd>
           <dt>Status</dt><dd>Live demo</dd>
@@ -234,6 +234,7 @@
         <h3>Verity — AI Firewall for LLM Apps</h3>
         <p>Any app built on a language model inherits two risks: users who try to jailbreak it, and a model that confidently makes things up. <strong>Verity sits between your application and the model as a gateway</strong> — every prompt is screened on the way in, every answer is graded on the way out, and everything is logged for review.</p>
         <p>It's an OpenAI-compatible API: point any OpenAI client at Verity and the guard, judge, and tracing come along for free. The layers are designed to degrade gracefully — if the classifier or the judge is unavailable, the pipeline falls back instead of breaking. The public demo runs live in mock mode.</p>
+        <p><strong>Scorecard RUN-1023:</strong> 90.0% of attacks detected (108/120), with 10.0% false alarms on benign prompts.</p>
         <div class="two-col">
           <div><div class="t">Input guard</div><div class="d">Eleven heuristic rules layered with a trained Naive Bayes classifier block injection and jailbreak attempts, naming the matched signals.</div></div>
           <div><div class="t">Faithfulness judge</div><div class="d">An LLM-as-judge grades each answer against its source material: a 0–1 score with grounded / hallucination-risk verdicts.</div></div>
@@ -250,10 +251,28 @@
     </div>
     <div class="index-head"><span>Project</span><span>Description</span><span>Stack</span><span></span></div>
 
-    <a class="index-row" href="https://github.com/KARTIKEYSINGH009/hivlet" target="_blank" rel="noopener">
-      <span class="name">Hivlet</span>
-      <span class="desc">A virtual office for AI agents — leaders create workspaces, members connect their agents, work moves as structured task handoffs, and humans verify daily reports. MVP in development.</span>
-      <span class="stack">Next.js · TypeScript · Supabase</span>
+    <a class="index-row" href="https://github.com/KARTIKEYSINGH009/pitwall-ai" target="_blank" rel="noopener">
+      <span class="name">PitWall AI</span>
+      <span class="desc">Open Monte Carlo F1 race strategist. Simulates pit strategy over 5,000 rollouts per Grand Prix and scores every call honestly against real race results. v0.1.0 public, 26 tests passing.</span>
+      <span class="stack">Python · NumPy · Pandas · Streamlit</span>
+      <span class="go">GitHub →</span>
+    </a>
+    <a class="index-row" href="https://github.com/KARTIKEYSINGH009/aerosurrogate" target="_blank" rel="noopener">
+      <span class="name">AeroSurrogate</span>
+      <span class="desc">Physics-informed ML surrogate predicting car drag from 23 geometry parameters. Test MAE 0.0077, R² 0.79 on 4,051 DrivAerNet++ designs. Live at aerosurrogate.vercel.app.</span>
+      <span class="stack">Python · LightGBM · PyTorch · ONNX · FastAPI</span>
+      <span class="go">GitHub →</span>
+    </a>
+    <a class="index-row" href="https://github.com/KARTIKEYSINGH009/orbely" target="_blank" rel="noopener">
+      <span class="name">Orbely</span>
+      <span class="desc">A virtual office for AI agents — leaders create workspaces, members connect their agents, work moves as structured task handoffs, and humans verify daily reports. Live at orbely.vercel.app, free for now.</span>
+      <span class="stack">Next.js · TypeScript · Supabase · Groq</span>
+      <span class="go">GitHub →</span>
+    </a>
+    <a class="index-row" href="https://github.com/KARTIKEYSINGH009/aletheia" target="_blank" rel="noopener">
+      <span class="name">Aletheia</span>
+      <span class="desc">AI answer engine rebuilt from scratch after reverse-engineering Perplexity's live answer pipeline. Phase 1 done, Phase 2 in progress.</span>
+      <span class="stack">Next.js · TypeScript · Groq · OpenRouter</span>
       <span class="go">GitHub →</span>
     </a>
     <a class="index-row" href="https://github.com/KARTIKEYSINGH009/ARGUS-Concurrent-Event-Investigation-Engine" target="_blank" rel="noopener">
@@ -266,18 +285,6 @@
       <span class="name">Student Performance Predictor</span>
       <span class="desc">Predicts student pass/fail from marks, attendance, and study hours using logistic regression on a synthetic dataset, with an interactive terminal mode.</span>
       <span class="stack">Python · scikit-learn · pandas</span>
-      <span class="go">GitHub →</span>
-    </a>
-    <a class="index-row" href="https://github.com/KARTIKEYSINGH009/Mall-Items-Management-System" target="_blank" rel="noopener">
-      <span class="name">Mall Items Management System</span>
-      <span class="desc">Console program for browsing items, managing a cart, and calculating totals — built on OOP principles: classes, inheritance, modularisation.</span>
-      <span class="stack">Python · OOP</span>
-      <span class="go">GitHub →</span>
-    </a>
-    <a class="index-row" href="https://github.com/KARTIKEYSINGH009/Digital-Literacy-Portfolio" target="_blank" rel="noopener">
-      <span class="name">Digital Literacy Portfolio</span>
-      <span class="desc">Structured portfolio covering infographic design, professional profiles, coding practice, communication skills, and cybercrime awareness.</span>
-      <span class="stack">Documentation · Design</span>
       <span class="go">GitHub →</span>
     </a>
   </div>
@@ -323,19 +330,20 @@
     </div>
     <div class="about-grid">
       <div>
-        <p>I'm an <strong>AI/ML developer</strong> working at the intersection of software engineering and applied AI. My freelance practice focuses on three things businesses actually pay for: <strong>voice agents</strong> (Retell, Vapi), <strong>automation</strong> (n8n), and <strong>document-aware chatbots</strong> (LangChain, RAG).</p>
+        <p>I'm an <strong>AI/ML developer</strong> working at the intersection of software engineering and applied AI. My core work is <strong>automotive AI</strong> — PitWall AI, an open F1 race strategist, and AeroSurrogate, a physics-informed drag surrogate — alongside <strong>LLM security</strong> (Verity) and <strong>multi-agent platforms</strong> (Orbely).</p>
+        <p>My freelance practice focuses on three things businesses actually pay for: <strong>voice agents</strong> (Retell, Vapi), <strong>automation</strong> (n8n), and <strong>document-aware chatbots</strong> (LangChain, RAG).</p>
         <p>Before the AI work, I built the fundamentals — <strong>concurrent systems in Java</strong>, <strong>machine learning in Python</strong>, data structures and algorithms. I care about systems that are explainable and maintainable, not demos that fall over in production.</p>
-        <p>Currently pursuing a <strong>B.Tech in Computer Science &amp; Engineering at VIT Bhopal</strong>, and building a freelance practice alongside it.</p>
         <div class="exp">
           <div class="row"><span class="role">AI/ML Developer — Self-employed</span><span class="when">Jan 2024 – Present</span></div>
         </div>
       </div>
       <div>
         <ul class="cap-list">
-          <li><span>Languages</span><span>Python, Java, C++</span></li>
-          <li><span>AI / ML</span><span>scikit-learn, pandas, LangChain, RAG, LLM guardrails &amp; eval</span></li>
+          <li><span>Languages</span><span>Python, Java, C++, TypeScript</span></li>
+          <li><span>AI / ML</span><span>PyTorch, LightGBM, scikit-learn, ONNX, LangChain, RAG, LLM guardrails &amp; eval</span></li>
           <li><span>Voice AI</span><span>Retell AI, Vapi</span></li>
           <li><span>Automation</span><span>n8n, REST APIs, webhooks</span></li>
+          <li><span>Web &amp; Backend</span><span>Next.js, FastAPI, Supabase, Vercel, Groq</span></li>
           <li><span>Fundamentals</span><span>DSA, OOP, concurrency, Git</span></li>
         </ul>
       </div>
@@ -360,6 +368,7 @@
     <span>© 2026 Kartikey Singh</span>
     <div class="links">
       <a href="https://github.com/KARTIKEYSINGH009" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.linkedin.com/in/kartikeysingh-ks07/" target="_blank" rel="noopener">LinkedIn</a>
       <a href="https://www.fiverr.com/singhkartikey" target="_blank" rel="noopener">Fiverr</a>
     </div>
   </div>
