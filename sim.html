@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MARK XLII // Tactical Suit-Up Simulation</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #060B1A;
+    color: #F4F1EA;
+    font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  /* Tactical Telemetry Corner */
+  #telemetry {
+    position: fixed; top: 22px; left: 26px; z-index: 20;
+    pointer-events: none;
+    font-family: 'Consolas', 'SF Mono', monospace;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  #telemetry .title {
+    font-size: 12px; color: #2E7DFF; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #telemetry .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #2E7DFF; box-shadow: 0 0 10px #2E7DFF;
+    animation: pulseDot 1.8s infinite ease-in-out;
+  }
+  #telemetry .phase {
+    margin-top: 5px; font-size: 11px; color: rgba(244, 241, 234, 0.72);
+  }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 0.45; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.15); }
+  }
+
+  /* Controls */
+  #controls {
+    position: fixed; bottom: 34px; left: 50%; transform: translateX(-50%);
+    z-index: 30; display: flex; gap: 14px; align-items: center;
+  }
+  .btn {
+    appearance: none; border: 1px solid #2E7DFF;
+    background: rgba(6, 11, 26, 0.78);
+    color: #F4F1EA;
+    padding: 14px 36px;
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 0.24em; text-transform: uppercase;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 0 24px rgba(46, 125, 255, 0.28), inset 0 0 16px rgba(46, 125, 255, 0.12);
+    transition: transform 0.18s ease, box-shadow 0.2s ease, background 0.2s ease, opacity 0.35s ease;
+    position: relative;
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  }
+  .btn:hover {
+    background: rgba(46, 125, 255, 0.22);
+    box-shadow: 0 0 34px rgba(46, 125, 255, 0.6), inset 0 0 20px rgba(46, 125, 255, 0.25);
+    transform: translateY(-1px);
+  }
+  .btn:active { transform: translateY(1px) scale(0.98); }
+  .btn.hidden { opacity: 0; pointer-events: none; transform: translateY(12px); }
+  .btn.accent-red {
+    border-color: #D9300F;
+    box-shadow: 0 0 24px rgba(217, 48, 15, 0.3), inset 0 0 14px rgba(217, 48, 15, 0.15);
+  }
+  .btn.accent-red:hover {
+    background: rgba(217, 48, 15, 0.24);
+    box-shadow: 0 0 34px rgba(217, 48, 15, 0.6);
+  }
+
+  /* White-Cyan Visor Flash */
+  #flashOverlay {
+    position: fixed; inset: 0; z-index: 40;
+    pointer-events: none;
+    background: radial-gradient(circle at center, #FFFFFF 0%, #B8EEFF 52%, #2E7DFF 100%);
+    opacity: 0;
+  }
+
+  /* Visor HUD Overlay */
+  #visorHud {
+    position: fixed; inset: 0; z-index: 25;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  #visorHud.active { opacity: 1; }
+
+  /* Sculpted Dark Visor Frame */
+  .visor-vignette {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 76% 68% at 50% 50%, rgba(46,125,255,0.04) 45%, rgba(6,11,26,0.58) 78%, rgba(3,6,14,0.97) 100%);
+  }
+  .visor-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+  }
+  .hud-center-label {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    font-family: 'Consolas', 'SF Mono', monospace;
+  }
+  .hud-center-label .online {
+    font-size: clamp(20px, 2.8vw, 34px);
+    font-weight: 700;
+    letter-spacing: 0.38em;
+    color: #E8F6FF;
+    text-shadow: 0 0 18px rgba(46, 125, 255, 0.95), 0 0 38px rgba(46, 125, 255, 0.55);
+    padding-left: 0.38em;
+  }
+  .hud-center-label .sub {
+    margin-top: 10px;
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    color: #6DB3FF;
+    opacity: 0.9;
+  }
+  .hud-readout-left, .hud-readout-right {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    font-family: 'Consolas', 'SF Mono', monospace;
+    font-size: 11px; line-height: 1.9;
+    letter-spacing: 0.16em; color: rgba(160, 214, 255, 0.85);
+  }
+  .hud-readout-left { left: 7vw; text-align: left; }
+  .hud-readout-right { right: 7vw; text-align: right; }
+  .hud-readout-left span, .hud-readout-right span { color: #F4F1EA; font-weight: 700; }
+  .hud-spin { transform-origin: 500px 500px; animation: hudRotate 18s linear infinite; }
+  .hud-spin-rev { transform-origin: 500px 500px; animation: hudRotateRev 12s linear infinite; }
+  @keyframes hudRotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes hudRotateRev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="telemetry">
+  <div class="title"><span class="dot"></span>MARK XLII // GANTRY BAY 04</div>
+  <div class="phase" id="phaseText">STATUS: STANDBY</div>
+</div>
+
+<div id="visorHud">
+  <div class="visor-vignette"></div>
+  <svg class="visor-svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+    <path d="M0,0 L1000,0 L1000,120 L760,155 L610,125 L500,150 L390,125 L240,155 L0,120 Z" fill="#03060E" opacity="0.92"/>
+    <path d="M0,1000 L1000,1000 L1000,875 L730,845 L580,885 L500,865 L420,885 L270,845 L0,875 Z" fill="#03060E" opacity="0.92"/>
+    <path d="M0,120 L240,155 L390,125 L500,150 L610,125 L760,155 L1000,120" fill="none" stroke="#2E7DFF" stroke-width="1.4" opacity="0.55"/>
+    <path d="M0,875 L270,845 L420,885 L500,865 L580,885 L730,845 L1000,875" fill="none" stroke="#2E7DFF" stroke-width="1.4" opacity="0.55"/>
+    <g class="hud-spin" opacity="0.68">
+      <circle cx="500" cy="500" r="165" fill="none" stroke="#2E7DFF" stroke-width="1.2" stroke-dasharray="28 16 6 16"/>
+      <circle cx="500" cy="500" r="215" fill="none" stroke="#6DB3FF" stroke-width="0.9" stroke-dasharray="60 40 12 30"/>
+    </g>
+    <g class="hud-spin-rev" opacity="0.55">
+      <circle cx="500" cy="500" r="132" fill="none" stroke="#8AD0FF" stroke-width="1.4" stroke-dasharray="14 22"/>
+    </g>
+    <line x1="250" y1="500" x2="315" y2="500" stroke="#2E7DFF" stroke-width="1.5" opacity="0.7"/>
+    <line x1="685" y1="500" x2="750" y2="500" stroke="#2E7DFF" stroke-width="1.5" opacity="0.7"/>
+    <path d="M295,435 L275,435 L275,565 L295,565" fill="none" stroke="#2E7DFF" stroke-width="1.5" opacity="0.65"/>
+    <path d="M705,435 L725,435 L725,565 L705,565" fill="none" stroke="#2E7DFF" stroke-width="1.5" opacity="0.65"/>
+    <line x1="500" y1="305" x2="500" y2="335" stroke="#D9300F" stroke-width="2" opacity="0.85"/>
+    <line x1="500" y1="665" x2="500" y2="695" stroke="#2E7DFF" stroke-width="1.5" opacity="0.7"/>
+  </svg>
+
+  <div class="hud-readout-left">
+    ARC CORE <span>99.4%</span><br/>
+    THRUSTERS <span>NOMINAL</span><br/>
+    SEAL LOCK <span>54 / 54</span><br/>
+    FLIGHT MODE <span>ASCENT</span>
+  </div>
+  <div class="hud-readout-right">
+    ALTITUDE <span id="hudAlt">1,840 M</span><br/>
+    VELOCITY <span id="hudVel">MACH 1.4</span><br/>
+    EXT TEMP <span>-18 °C</span><br/>
+    COMMS <span>ENCRYPTED</span>
+  </div>
+
+  <div class="hud-center-label">
+    <div class="online">VISOR ONLINE</div>
+    <div class="sub">MARK XLII TACTICAL TELEMETRY ACTIVE</div>
+  </div>
+</div>
+
+<div id="flashOverlay"></div>
+
+<div id="controls">
+  <button id="engageBtn" class="btn">ENGAGE SUIT</button>
+  <button id="replayBtn" class="btn accent-red hidden">REPLAY</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ============================================================================
+// 1. RENDERER, SCENE, ENVIRONMENT & LIGHTING
+// ============================================================================
+const PALETTE = {
+  bg: 0x060B1A,
+  blue: 0x2E7DFF,
+  red: 0xD9300F,
+  offWhite: 0xF4F1EA,
+  gold: 0xC9973F,
+  crimson: 0x7A120E,
+  graphite: 0x1D222D,
+  gunmetal: 0x232A38
+};
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.bg);
+scene.fog = new THREE.FogExp2(PALETTE.bg, 0.024);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 650);
+
+function createHangarEnvMap() {
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x070D1F);
+  const panelGeo = new THREE.PlaneGeometry(1, 1);
+  const strips = [
+    { pos: [0, 6, 0], rot: [Math.PI / 2, 0, 0], scale: [12, 2.5, 1], color: 0xDCEAFF, intensity: 4.5 },
+    { pos: [-7, 2.5, 3], rot: [0, Math.PI / 2, 0], scale: [6, 1.5, 1], color: 0x2E7DFF, intensity: 5.0 },
+    { pos: [7, 2.8, 2], rot: [0, -Math.PI / 2, 0], scale: [6, 1.8, 1], color: 0xFFF2DC, intensity: 4.0 },
+    { pos: [0, 2.0, 8], rot: [0, Math.PI, 0], scale: [8, 1.4, 1], color: 0x99C4FF, intensity: 3.2 },
+    { pos: [0, 1.5, -8], rot: [0, 0, 0], scale: [10, 1.0, 1], color: 0xD9300F, intensity: 0.55 },
+    { pos: [0, -5, 0], rot: [-Math.PI / 2, 0, 0], scale: [14, 14, 1], color: 0x0B152C, intensity: 1.0 }
+  ];
+  for (const s of strips) {
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(s.color).multiplyScalar(s.intensity) });
+    const mesh = new THREE.Mesh(panelGeo, mat);
+    mesh.position.set(...s.pos);
+    mesh.rotation.set(...s.rot);
+    mesh.scale.set(...s.scale);
+    envScene.add(mesh);
+  }
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const rt = pmrem.fromScene(envScene, 0.04);
+  pmrem.dispose();
+  panelGeo.dispose();
+  return rt.texture;
+}
+scene.environment = createHangarEnvMap();
+
+const hemiLight = new THREE.HemisphereLight(0x6D9CE8, 0x0A1024, 0.72);
+scene.add(hemiLight);
+
+const keySpot = new THREE.SpotLight(0xF4F1EA, 58, 28, Math.PI * 0.28, 0.55, 1.4);
+keySpot.position.set(-1.5, 8.2, 5.2);
+keySpot.target.position.set(0.2, 1.1, 0);
+keySpot.castShadow = true;
+keySpot.shadow.mapSize.set(2048, 2048);
+keySpot.shadow.bias = -0.0004;
+keySpot.shadow.camera.near = 1.5;
+keySpot.shadow.camera.far = 20;
+scene.add(keySpot, keySpot.target);
+
+const gantrySpot = new THREE.SpotLight(0x7AB6FF, 52, 22, Math.PI * 0.24, 0.65, 1.3);
+gantrySpot.position.set(1.15, 7.6, 1.4);
+gantrySpot.target.position.set(1.15, 0.9, 0);
+gantrySpot.castShadow = true;
+gantrySpot.shadow.mapSize.set(1024, 1024);
+gantrySpot.shadow.bias = -0.0005;
+scene.add(gantrySpot, gantrySpot.target);
+
+const rimBlue = new THREE.DirectionalLight(0x2E7DFF, 2.2);
+rimBlue.position.set(-6, 3.8, -5.5);
+scene.add(rimBlue);
+
+const rimWarm = new THREE.DirectionalLight(0xFFDFB8, 1.15);
+rimWarm.position.set(5.5, 3.2, -4.0);
+scene.add(rimWarm);
+
+const impactLight = new THREE.PointLight(0x88CCFF, 0, 8, 1.8);
+scene.add(impactLight);
+
+const thrusterLight = new THREE.PointLight(0x74C8FF, 0, 14, 1.5);
+scene.add(thrusterLight);
+
+// ============================================================================
+// 2. HANGAR ARCHITECTURE, GANTRY, CEILING DOORS, SKY & CLOUDS
+// ============================================================================
+const GANTRY_X = 1.15;
+const OPERATOR_START_X = -1.25;
+
+const hangarGroup = new THREE.Group();
+scene.add(hangarGroup);
+
+function createFloorTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#091022';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(46, 125, 255, 0.08)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 512; i += 64) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(130, 185, 255, 0.22)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, 510, 510);
+  ctx.fillStyle = 'rgba(244, 241, 234, 0.16)';
+  for (const [x, y] of [[14, 14], [498, 14], [14, 498], [498, 498]]) {
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(16, 16);
+  tex.anisotropy = 8;
+  return tex;
+}
+
+const floorMat = new THREE.MeshStandardMaterial({
+  map: createFloorTexture(),
+  color: 0x0E162B,
+  roughness: 0.48,
+  metalness: 0.32
+});
+const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(38, 38), floorMat);
+floorMesh.rotation.x = -Math.PI / 2;
+floorMesh.receiveShadow = true;
+hangarGroup.add(floorMesh);
+
+const gantryGroup = new THREE.Group();
+gantryGroup.position.set(GANTRY_X, 0, 0);
+hangarGroup.add(gantryGroup);
+
+const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x141B2D, roughness: 0.42, metalness: 0.78 });
+const trimMetalMat = new THREE.MeshStandardMaterial({ color: 0x26314A, roughness: 0.35, metalness: 0.82 });
+const blueGlowMat = new THREE.MeshStandardMaterial({
+  color: 0x2E7DFF, emissive: 0x2E7DFF, emissiveIntensity: 2.2, roughness: 0.2, metalness: 0.1
+});
+const redGlowMat = new THREE.MeshStandardMaterial({
+  color: 0xD9300F, emissive: 0xD9300F, emissiveIntensity: 1.8, roughness: 0.25, metalness: 0.1
+});
+
+const baseRingOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.92, 0.06, 48), darkMetalMat);
+baseRingOuter.position.y = -0.028;
+baseRingOuter.receiveShadow = true;
+gantryGroup.add(baseRingOuter);
+
+const daisRing = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.032, 12, 64), trimMetalMat);
+daisRing.rotation.x = Math.PI / 2;
+daisRing.position.y = 0.015;
+gantryGroup.add(daisRing);
+
+const daisGlowRing = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.014, 10, 64), blueGlowMat.clone());
+daisGlowRing.rotation.x = Math.PI / 2;
+daisGlowRing.position.y = 0.006;
+gantryGroup.add(daisGlowRing);
+
+const daisInnerRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.008, 8, 48), blueGlowMat.clone());
+daisInnerRing.rotation.x = Math.PI / 2;
+daisInnerRing.position.y = 0.005;
+gantryGroup.add(daisInnerRing);
+
+const gantryLightCols = [];
+const gantryBeams = [];
+const colAngles = [-Math.PI * 0.78, -Math.PI * 0.45, -Math.PI * 0.14, Math.PI * 0.18, Math.PI * 0.52, Math.PI * 0.82];
+const colGeo = new THREE.BoxGeometry(0.11, 2.75, 0.14);
+const stripGeo = new THREE.BoxGeometry(0.035, 2.45, 0.02);
+const beamGeo = new THREE.CylinderGeometry(0.08, 0.16, 2.8, 12, 1, true);
+
+for (const ang of colAngles) {
+  const r = 1.62;
+  const colWrap = new THREE.Group();
+  colWrap.position.set(Math.sin(ang) * r, 0, -Math.cos(ang) * r);
+  colWrap.lookAt(GANTRY_X, 0, 0);
+  const pillar = new THREE.Mesh(colGeo, darkMetalMat);
+  pillar.position.y = 1.38;
+  pillar.castShadow = true;
+  colWrap.add(pillar);
+  const stripMat = new THREE.MeshStandardMaterial({
+    color: 0x7AB8FF, emissive: 0x2E7DFF, emissiveIntensity: 1.4, roughness: 0.2
+  });
+  const strip = new THREE.Mesh(stripGeo, stripMat);
+  strip.position.set(0, 1.38, 0.072);
+  colWrap.add(strip);
+  gantryLightCols.push(stripMat);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0x2E7DFF, transparent: true, opacity: 0.05,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const beam = new THREE.Mesh(beamGeo, beamMat);
+  beam.position.set(0, 1.45, 0.14);
+  colWrap.add(beam);
+  gantryBeams.push(beamMat);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.16), trimMetalMat);
+  cap.position.y = 2.78;
+  colWrap.add(cap);
+  const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.05), redGlowMat);
+  beacon.position.y = 2.83;
+  colWrap.add(beacon);
+  gantryGroup.add(colWrap);
+}
+
+const overheadHalo = new THREE.Mesh(new THREE.TorusGeometry(1.66, 0.055, 12, 48), darkMetalMat);
+overheadHalo.rotation.x = Math.PI / 2;
+overheadHalo.position.y = 2.84;
+gantryGroup.add(overheadHalo);
+
+const overheadHaloGlow = new THREE.Mesh(new THREE.TorusGeometry(1.60, 0.015, 8, 48), blueGlowMat.clone());
+overheadHaloGlow.rotation.x = Math.PI / 2;
+overheadHaloGlow.position.y = 2.81;
+gantryGroup.add(overheadHaloGlow);
+
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x0B1224, roughness: 0.72, metalness: 0.35 });
+const pillarGeo = new THREE.BoxGeometry(0.55, 9.6, 0.65);
+
+for (let i = -2; i <= 2; i++) {
+  const x = i * 4.5;
+  const pBack = new THREE.Mesh(pillarGeo, darkMetalMat);
+  pBack.position.set(x, 4.8, -7.2);
+  pBack.receiveShadow = true;
+  hangarGroup.add(pBack);
+  const accent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 4.8, 0.04), i === 0 ? redGlowMat : blueGlowMat);
+  accent.position.set(x, 3.2, -6.86);
+  hangarGroup.add(accent);
+}
+for (let j = -1; j <= 1; j++) {
+  const z = j * 4.2;
+  const pLeft = new THREE.Mesh(pillarGeo, darkMetalMat);
+  pLeft.position.set(-9.5, 4.8, z);
+  hangarGroup.add(pLeft);
+  const pRight = new THREE.Mesh(pillarGeo, darkMetalMat);
+  pRight.position.set(9.5, 4.8, z);
+  hangarGroup.add(pRight);
+}
+
+const backWall = new THREE.Mesh(new THREE.PlaneGeometry(24, 10.5), wallMat);
+backWall.position.set(0, 5.2, -7.55);
+backWall.receiveShadow = true;
+hangarGroup.add(backWall);
+
+const guideStripMat = new THREE.MeshStandardMaterial({
+  color: 0x2E7DFF, emissive: 0x2E7DFF, emissiveIntensity: 0.9, roughness: 0.3
+});
+for (const zOff of [-0.46, 0.46]) {
+  const strip = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.025), guideStripMat);
+  strip.rotation.x = -Math.PI / 2;
+  strip.position.set(-0.35, 0.004, zOff);
+  hangarGroup.add(strip);
+}
+
+const CEIL_Y = 9.2;
+const ceilSlabMat = new THREE.MeshStandardMaterial({ color: 0x0A1122, roughness: 0.65, metalness: 0.55 });
+const ceilSlabs = [
+  { pos: [GANTRY_X - 7.5, CEIL_Y, 0], size: [8, 0.5, 20] },
+  { pos: [GANTRY_X + 7.5, CEIL_Y, 0], size: [8, 0.5, 20] },
+  { pos: [GANTRY_X, CEIL_Y, -7.0], size: [7, 0.5, 7] },
+  { pos: [GANTRY_X, CEIL_Y, 7.0], size: [7, 0.5, 7] }
+];
+for (const cs of ceilSlabs) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(...cs.size), ceilSlabMat);
+  m.position.set(...cs.pos);
+  hangarGroup.add(m);
+}
+
+const doorMat = new THREE.MeshStandardMaterial({ color: 0x161E31, roughness: 0.48, metalness: 0.72 });
+const doorLeft = new THREE.Group();
+const doorRight = new THREE.Group();
+doorLeft.position.set(GANTRY_X, CEIL_Y - 0.08, 0);
+doorRight.position.set(GANTRY_X, CEIL_Y - 0.08, 0);
+
+const doorPanelGeo = new THREE.BoxGeometry(3.55, 0.34, 7.1);
+const doorEdgeGeo = new THREE.BoxGeometry(0.14, 0.38, 7.0);
+const dlMesh = new THREE.Mesh(doorPanelGeo, doorMat);
+dlMesh.position.x = -1.78;
+doorLeft.add(dlMesh);
+const dlEdge = new THREE.Mesh(doorEdgeGeo, redGlowMat);
+dlEdge.position.x = -0.06;
+doorLeft.add(dlEdge);
+
+const drMesh = new THREE.Mesh(doorPanelGeo, doorMat);
+drMesh.position.x = 1.78;
+doorRight.add(drMesh);
+const drEdge = new THREE.Mesh(doorEdgeGeo, redGlowMat);
+drEdge.position.x = 0.06;
+doorRight.add(drEdge);
+
+hangarGroup.add(doorLeft, doorRight);
+
+const skyGroup = new THREE.Group();
+scene.add(skyGroup);
+
+function buildStarfield() {
+  const count = 1800;
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const c1 = new THREE.Color(0xF4F1EA);
+  const c2 = new THREE.Color(0x88B8FF);
+  for (let i = 0; i < count; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(0.05 + Math.random() * 0.95);
+    const r = 190 + Math.random() * 210;
+    positions[i * 3] = GANTRY_X + r * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = 28 + r * Math.cos(phi);
+    positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    const col = Math.random() > 0.35 ? c1 : c2;
+    const bright = 0.55 + Math.random() * 0.45;
+    colors[i * 3] = col.r * bright;
+    colors[i * 3 + 1] = col.g * bright;
+    colors[i * 3 + 2] = col.b * bright;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 1.5, vertexColors: true, transparent: true, opacity: 0.92, fog: false
+  });
+  return new THREE.Points(geo, mat);
+}
+skyGroup.add(buildStarfield());
+
+function createCloudTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 126);
+  g.addColorStop(0, 'rgba(130, 165, 220, 0.55)');
+  g.addColorStop(0.45, 'rgba(55, 84, 145, 0.28)');
+  g.addColorStop(1, 'rgba(6, 11, 26, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+
+function buildCloudLayer() {
+  const group = new THREE.Group();
+  const cloudTex = createCloudTexture();
+  const cloudMat = new THREE.MeshBasicMaterial({
+    map: cloudTex, transparent: true, depthWrite: false, opacity: 0.65, side: THREE.DoubleSide, fog: false
+  });
+  const cloudGeo = new THREE.PlaneGeometry(1, 1);
+  for (let i = 0; i < 68; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 10 + Math.random() * 145;
+    const m = new THREE.Mesh(cloudGeo, cloudMat);
+    m.position.set(
+      GANTRY_X + Math.cos(ang) * dist,
+      42 + (Math.random() - 0.5) * 18,
+      Math.sin(ang) * dist
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.rotation.z = Math.random() * Math.PI * 2;
+    const s = 28 + Math.random() * 52;
+    m.scale.set(s, s * (0.7 + Math.random() * 0.5), 1);
+    group.add(m);
+  }
+  return group;
+}
+skyGroup.add(buildCloudLayer());
+
+// ============================================================================
+// 3. OPERATOR SKELETON & ANATOMY (REAL JOINT HIERARCHY, ~1.78m)
+// ============================================================================
+const operatorMat = new THREE.MeshStandardMaterial({
+  color: PALETTE.graphite,
+  roughness: 0.44,
+  metalness: 0.34
+});
+const operatorSeamMat = new THREE.MeshStandardMaterial({
+  color: 0x12161F,
+  roughness: 0.6,
+  metalness: 0.25
+});
+
+function createTaperedLimbGeo(rTop, rMid, rBot, length, segs = 14) {
+  const pts = [];
+  const steps = 10;
+  for (let i = 0; i <= 3; i++) {
+    const a = (i / 3) * (Math.PI / 2);
+    pts.push(new THREE.Vector2(Math.sin(a) * rTop, Math.cos(a) * rTop * 0.65));
+  }
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const y = -t * length;
+    const r = t < 0.45
+      ? THREE.MathUtils.lerp(rTop, rMid, t / 0.45)
+      : THREE.MathUtils.lerp(rMid, rBot, (t - 0.45) / 0.55);
+    pts.push(new THREE.Vector2(r, y));
+  }
+  for (let i = 0; i <= 3; i++) {
+    const a = (i / 3) * (Math.PI / 2);
+    pts.push(new THREE.Vector2(Math.cos(a) * rBot, -length - Math.sin(a) * rBot * 0.6));
+  }
+  return new THREE.LatheGeometry(pts, segs);
+}
+
+function buildOperatorSkeleton() {
+  const root = new THREE.Group();
+  const joints = {};
+
+  const BASE_HIP_Y = 0.92;
+  const hips = new THREE.Group();
+  hips.position.set(0, BASE_HIP_Y, 0);
+  root.add(hips);
+  joints.hips = hips;
+
+  const pelvisGeo = new THREE.CylinderGeometry(0.145, 0.125, 0.16, 14);
+  pelvisGeo.scale(1.12, 1, 0.72);
+  const pelvisMesh = new THREE.Mesh(pelvisGeo, operatorMat);
+  pelvisMesh.position.y = 0.02;
+  pelvisMesh.castShadow = true;
+  hips.add(pelvisMesh);
+
+  const spine = new THREE.Group();
+  spine.position.set(0, 0.09, 0);
+  hips.add(spine);
+  joints.spine = spine;
+
+  const waistGeo = new THREE.CylinderGeometry(0.15, 0.132, 0.21, 14);
+  waistGeo.scale(1.06, 1, 0.68);
+  const waistMesh = new THREE.Mesh(waistGeo, operatorMat);
+  waistMesh.position.y = 0.10;
+  waistMesh.castShadow = true;
+  spine.add(waistMesh);
+
+  const chest = new THREE.Group();
+  chest.position.set(0, 0.20, 0);
+  spine.add(chest);
+  joints.chest = chest;
+
+  const ribGeo = new THREE.CylinderGeometry(0.195, 0.145, 0.28, 16);
+  ribGeo.scale(1.12, 1, 0.66);
+  const ribMesh = new THREE.Mesh(ribGeo, operatorMat);
+  ribMesh.position.y = 0.14;
+  ribMesh.castShadow = true;
+  chest.add(ribMesh);
+
+  const pecGeo = new THREE.SphereGeometry(0.105, 14, 12);
+  pecGeo.scale(1.22, 0.72, 0.32);
+  for (const s of [-1, 1]) {
+    const pec = new THREE.Mesh(pecGeo, operatorMat);
+    pec.position.set(s * 0.088, 0.175, 0.098);
+    pec.castShadow = true;
+    chest.add(pec);
+  }
+  const trapGeo = new THREE.CylinderGeometry(0.08, 0.18, 0.09, 14);
+  trapGeo.scale(1.15, 1, 0.62);
+  const traps = new THREE.Mesh(trapGeo, operatorMat);
+  traps.position.y = 0.29;
+  chest.add(traps);
+
+  const neck = new THREE.Group();
+  neck.position.set(0, 0.31, 0.005);
+  chest.add(neck);
+  joints.neck = neck;
+
+  const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.064, 0.10, 12), operatorMat);
+  neckMesh.position.y = 0.045;
+  neckMesh.castShadow = true;
+  neck.add(neckMesh);
+
+  const head = new THREE.Group();
+  head.position.set(0, 0.095, 0.005);
+  neck.add(head);
+  joints.head = head;
+
+  const craniumGeo = new THREE.SphereGeometry(0.104, 18, 16);
+  craniumGeo.scale(0.88, 1.06, 0.98);
+  const cranium = new THREE.Mesh(craniumGeo, operatorMat);
+  cranium.position.set(0, 0.095, -0.004);
+  cranium.castShadow = true;
+  head.add(cranium);
+
+  const jawGeo = new THREE.CylinderGeometry(0.078, 0.054, 0.095, 12);
+  jawGeo.scale(0.92, 1, 0.98);
+  const jaw = new THREE.Mesh(jawGeo, operatorMat);
+  jaw.position.set(0, 0.036, 0.022);
+  jaw.rotation.x = 0.12;
+  jaw.castShadow = true;
+  head.add(jaw);
+
+  const chin = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 10), operatorMat);
+  chin.scale.set(0.92, 0.72, 0.85);
+  chin.position.set(0, 0.002, 0.045);
+  head.add(chin);
+
+  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.026, 0.035), operatorSeamMat);
+  brow.position.set(0, 0.105, 0.088);
+  head.add(brow);
+
+  const upperArmGeo = createTaperedLimbGeo(0.056, 0.054, 0.044, 0.285);
+  const forearmGeo = createTaperedLimbGeo(0.044, 0.046, 0.032, 0.255);
+  const deltoidGeo = new THREE.SphereGeometry(0.068, 12, 12);
+  deltoidGeo.scale(1.0, 1.08, 0.92);
+  const elbowJointGeo = new THREE.SphereGeometry(0.041, 10, 10);
+  const handGeo = new THREE.BoxGeometry(0.042, 0.115, 0.075);
+
+  for (const side of ['L', 'R']) {
+    const s = side === 'L' ? 1 : -1;
+
+    const shoulder = new THREE.Group();
+    shoulder.position.set(s * 0.228, 0.235, -0.005);
+    chest.add(shoulder);
+    joints['shoulder' + side] = shoulder;
+
+    const delt = new THREE.Mesh(deltoidGeo, operatorMat);
+    delt.position.set(s * 0.005, -0.01, 0);
+    delt.castShadow = true;
+    shoulder.add(delt);
+
+    const upperArm = new THREE.Group();
+    shoulder.add(upperArm);
+    joints['upperArm' + side] = upperArm;
+
+    const uaMesh = new THREE.Mesh(upperArmGeo, operatorMat);
+    uaMesh.castShadow = true;
+    upperArm.add(uaMesh);
+
+    const elbow = new THREE.Group();
+    elbow.position.set(0, -0.295, 0);
+    upperArm.add(elbow);
+    joints['elbow' + side] = elbow;
+
+    const ebMesh = new THREE.Mesh(elbowJointGeo, operatorSeamMat);
+    elbow.add(ebMesh);
+
+    const forearm = new THREE.Group();
+    elbow.add(forearm);
+    joints['forearm' + side] = forearm;
+
+    const faMesh = new THREE.Mesh(forearmGeo, operatorMat);
+    faMesh.castShadow = true;
+    forearm.add(faMesh);
+
+    const wrist = new THREE.Group();
+    wrist.position.set(0, -0.265, 0);
+    forearm.add(wrist);
+    joints['wrist' + side] = wrist;
+
+    const hand = new THREE.Group();
+    wrist.add(hand);
+    joints['hand' + side] = hand;
+
+    const hMesh = new THREE.Mesh(handGeo, operatorMat);
+    hMesh.position.set(0, -0.062, 0.005);
+    hMesh.castShadow = true;
+    hand.add(hMesh);
+  }
+
+  const thighGeo = createTaperedLimbGeo(0.086, 0.078, 0.056, 0.42);
+  const shinGeo = createTaperedLimbGeo(0.056, 0.060, 0.040, 0.40);
+  const kneeJointGeo = new THREE.SphereGeometry(0.053, 12, 12);
+  const footGeo = new THREE.BoxGeometry(0.095, 0.068, 0.235);
+
+  for (const side of ['L', 'R']) {
+    const s = side === 'L' ? 1 : -1;
+
+    const hip = new THREE.Group();
+    hip.position.set(s * 0.105, -0.01, 0);
+    hips.add(hip);
+    joints['hip' + side] = hip;
+
+    const thigh = new THREE.Group();
+    hip.add(thigh);
+    joints['thigh' + side] = thigh;
+
+    const thMesh = new THREE.Mesh(thighGeo, operatorMat);
+    thMesh.castShadow = true;
+    thigh.add(thMesh);
+
+    const knee = new THREE.Group();
+    knee.position.set(0, -0.43, 0);
+    thigh.add(knee);
+    joints['knee' + side] = knee;
+
+    const knMesh = new THREE.Mesh(kneeJointGeo, operatorSeamMat);
+    knee.add(knMesh);
+
+    const shin = new THREE.Group();
+    knee.add(shin);
+    joints['shin' + side] = shin;
+
+    const shMesh = new THREE.Mesh(shinGeo, operatorMat);
+    shMesh.castShadow = true;
+    shin.add(shMesh);
+
+    const ankle = new THREE.Group();
+    ankle.position.set(0, -0.41, 0);
+    shin.add(ankle);
+    joints['ankle' + side] = ankle;
+
+    const foot = new THREE.Group();
+    ankle.add(foot);
+    joints['foot' + side] = foot;
+
+    const fMesh = new THREE.Mesh(footGeo, operatorMat);
+    fMesh.position.set(0, -0.046, 0.052);
+    fMesh.castShadow = true;
+    foot.add(fMesh);
+  }
+
+  return { root, joints, BASE_HIP_Y };
+}
+
+const operator = buildOperatorSkeleton();
+scene.add(operator.root);
+
+function resetPose(op) {
+  const j = op.joints;
+  j.hips.position.set(0, op.BASE_HIP_Y, 0);
+  for (const key in j) {
+    j[key].rotation.set(0, 0, 0);
+  }
+}
+
+function applyStancePose(op, blend = 1.0) {
+  const j = op.joints;
+  const b = blend;
+  j.hips.position.y = THREE.MathUtils.lerp(j.hips.position.y, op.BASE_HIP_Y - 0.015, b);
+  j.hipL.rotation.z = THREE.MathUtils.lerp(j.hipL.rotation.z, 0.065, b);
+  j.hipR.rotation.z = THREE.MathUtils.lerp(j.hipR.rotation.z, -0.065, b);
+  j.ankleL.rotation.z = THREE.MathUtils.lerp(j.ankleL.rotation.z, -0.065, b);
+  j.ankleR.rotation.z = THREE.MathUtils.lerp(j.ankleR.rotation.z, 0.065, b);
+  j.hipL.rotation.y = THREE.MathUtils.lerp(j.hipL.rotation.y, 0.06, b);
+  j.hipR.rotation.y = THREE.MathUtils.lerp(j.hipR.rotation.y, -0.06, b);
+  j.shoulderL.rotation.z = THREE.MathUtils.lerp(j.shoulderL.rotation.z, 0.24, b);
+  j.shoulderR.rotation.z = THREE.MathUtils.lerp(j.shoulderR.rotation.z, -0.24, b);
+  j.shoulderL.rotation.x = THREE.MathUtils.lerp(j.shoulderL.rotation.x, 0.04, b);
+  j.shoulderR.rotation.x = THREE.MathUtils.lerp(j.shoulderR.rotation.x, 0.04, b);
+  j.elbowL.rotation.x = THREE.MathUtils.lerp(j.elbowL.rotation.x, -0.20, b);
+  j.elbowR.rotation.x = THREE.MathUtils.lerp(j.elbowR.rotation.x, -0.20, b);
+  j.wristL.rotation.z = THREE.MathUtils.lerp(j.wristL.rotation.z, 0.14, b);
+  j.wristR.rotation.z = THREE.MathUtils.lerp(j.wristR.rotation.z, -0.14, b);
+}
+
+// ============================================================================
+// 4. MARK-42 ARMOR PARTS (54 SEPARATE MESHES, 6 LOCK STAGES)
+// ============================================================================
+const armorMaterials = {
+  gold: new THREE.MeshStandardMaterial({ color: PALETTE.gold, metalness: 0.90, roughness: 0.22 }),
+  crimson: new THREE.MeshStandardMaterial({ color: PALETTE.crimson, metalness: 0.84, roughness: 0.25 }),
+  dark: new THREE.MeshStandardMaterial({ color: PALETTE.gunmetal, metalness: 0.78, roughness: 0.36 }),
+  silver: new THREE.MeshStandardMaterial({ color: 0xC6D2E4, metalness: 0.92, roughness: 0.20 }),
+  reactor: new THREE.MeshStandardMaterial({ color: 0xE6FBFF, emissive: 0x62D8FF, emissiveIntensity: 3.4, roughness: 0.1 }),
+  eyeSlits: new THREE.MeshStandardMaterial({ color: 0x162233, emissive: 0x7CE6FF, emissiveIntensity: 0.0, roughness: 0.12 }),
+  repulsor: new THREE.MeshStandardMaterial({ color: 0xCCF4FF, emissive: 0x4EC4FF, emissiveIntensity: 0.4, roughness: 0.15 })
+};
+
+function makePlateGeo(w, h, d, chamfer = 0.008) {
+  const hw = w / 2 - chamfer;
+  const hh = h / 2 - chamfer;
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw, -hh - chamfer);
+  shape.lineTo(hw, -hh - chamfer);
+  shape.lineTo(hw + chamfer, -hh);
+  shape.lineTo(hw + chamfer, hh);
+  shape.lineTo(hw, hh + chamfer);
+  shape.lineTo(-hw, hh + chamfer);
+  shape.lineTo(-hw - chamfer, hh);
+  shape.lineTo(-hw - chamfer, -hh);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.005, d - chamfer * 1.4),
+    bevelEnabled: true,
+    bevelThickness: chamfer * 0.7,
+    bevelSize: chamfer * 0.65,
+    bevelSegments: 2
+  });
+  geo.center();
+  return geo;
+}
+
+const armorWorldGroup = new THREE.Group();
+scene.add(armorWorldGroup);
+
+const armorParts = [];
+const chestReactorLight = new THREE.PointLight(0x66D2FF, 1.5, 3.2, 2.0);
+let helmetFaceplatePart = null;
+const backFlaps = [];
+const thrusterCones = [];
+
+function registerArmorPart(config) {
+  const {
+    name, stage, jointName, mesh,
+    homePos = [0, 0, 0], homeRot = [0, 0, 0],
+    openOffset = [0, 0, 0], openRot = [0, 0, 0],
+    isFaceplate = false
+  } = config;
+  const wrapper = new THREE.Group();
+  wrapper.name = name;
+  wrapper.add(mesh);
+  mesh.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+  const part = {
+    name,
+    stage,
+    isFaceplate,
+    joint: operator.joints[jointName],
+    wrapper,
+    homeLocalPos: new THREE.Vector3(...homePos),
+    homeLocalQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(...homeRot)),
+    openOffset: new THREE.Vector3(...openOffset),
+    openDeltaQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(...openRot)),
+    gantryAssembledPos: new THREE.Vector3(),
+    gantryAssembledQuat: new THREE.Quaternion(),
+    gantryOpenPos: new THREE.Vector3(),
+    gantryOpenQuat: new THREE.Quaternion(),
+    hoverSeed: Math.random() * Math.PI * 2,
+    locked: false
+  };
+  armorParts.push(part);
+  armorWorldGroup.add(wrapper);
+  if (isFaceplate) helmetFaceplatePart = part;
+  return part;
+}
+
+function createThrusterCone(radius, length) {
+  const grp = new THREE.Group();
+  const outerMat = new THREE.MeshBasicMaterial({
+    color: 0x3D9EFF, transparent: true, opacity: 0.72,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const innerMat = new THREE.MeshBasicMaterial({
+    color: 0xEEFCFF, transparent: true, opacity: 0.95,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const outerGeo = new THREE.ConeGeometry(radius, length, 14, 1, true);
+  outerGeo.translate(0, length * 0.5, 0);
+  const innerGeo = new THREE.ConeGeometry(radius * 0.48, length * 0.68, 12, 1, true);
+  innerGeo.translate(0, length * 0.34, 0);
+  grp.add(new THREE.Mesh(outerGeo, outerMat));
+  grp.add(new THREE.Mesh(innerGeo, innerMat));
+  grp.visible = false;
+  grp.scale.set(0.01, 0.01, 0.01);
+  return grp;
+}
+
+function buildMark42Armor() {
+  const M = armorMaterials;
+
+  // --- STAGE 0: BOOTS (6 parts) ---
+  for (const side of ['L', 'R']) {
+    const s = side === 'L' ? 1 : -1;
+    const soleGrp = new THREE.Group();
+    const soleMain = new THREE.Mesh(makePlateGeo(0.118, 0.052, 0.255, 0.008), M.crimson);
+    const heelCap = new THREE.Mesh(makePlateGeo(0.108, 0.088, 0.085, 0.008), M.dark);
+    heelCap.position.set(0, 0.032, -0.095);
+    soleGrp.add(soleMain, heelCap);
+    const bootCone = createThrusterCone(0.065, 0.72);
+    bootCone.position.set(0, -0.035, -0.01);
+    bootCone.rotation.x = Math.PI;
+    soleGrp.add(bootCone);
+    thrusterCones.push(bootCone);
+    registerArmorPart({
+      name: 'bootSole' + side, stage: 0, jointName: 'foot' + side, mesh: soleGrp,
+      homePos: [0, -0.052, 0.052],
+      openOffset: [s * 0.55, 0.05, -0.25], openRot: [0.22, s * 0.25, s * -0.18]
+    });
+    const toeCap = new THREE.Mesh(makePlateGeo(0.112, 0.052, 0.135, 0.010), M.gold);
+    registerArmorPart({
+      name: 'bootToe' + side, stage: 0, jointName: 'foot' + side, mesh: toeCap,
+      homePos: [0, -0.012, 0.115], homeRot: [0.18, 0, 0],
+      openOffset: [s * 0.62, 0.12, 0.42], openRot: [-0.35, s * 0.2, 0]
+    });
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.068, 0.095, 12), M.crimson);
+    registerArmorPart({
+      name: 'ankleCuff' + side, stage: 0, jointName: 'ankle' + side, mesh: cuff,
+      homePos: [0, 0.032, 0.004],
+      openOffset: [s * 0.68, 0.08, -0.18], openRot: [0.15, 0, s * 0.35]
+    });
+  }
+
+  // --- STAGE 1: LEGS (12 parts) ---
+  for (const side of ['L', 'R']) {
+    const s = side === 'L' ? 1 : -1;
+    const shinF = new THREE.Group();
+    const sf1 = new THREE.Mesh(makePlateGeo(0.096, 0.31, 0.042, 0.009), M.gold);
+    const sfTrim = new THREE.Mesh(makePlateGeo(0.042, 0.26, 0.018, 0.004), M.crimson);
+    sfTrim.position.set(0, 0.01, 0.022);
+    shinF.add(sf1, sfTrim);
+    registerArmorPart({
+      name: 'shinFront' + side, stage: 1, jointName: 'shin' + side, mesh: shinF,
+      homePos: [0, -0.20, 0.058], homeRot: [-0.04, 0, 0],
+      openOffset: [s * 0.72, 0.08, 0.58], openRot: [-0.24, s * 0.35, s * -0.14]
+    });
+    const calf = new THREE.Mesh(makePlateGeo(0.098, 0.29, 0.052, 0.010), M.crimson);
+    registerArmorPart({
+      name: 'calfGuard' + side, stage: 1, jointName: 'shin' + side, mesh: calf,
+      homePos: [0, -0.19, -0.056], homeRot: [0.08, 0, 0],
+      openOffset: [s * 0.76, 0.05, -0.58], openRot: [0.28, s * -0.25, s * 0.16]
+    });
+    const kneeG = new THREE.Mesh(makePlateGeo(0.088, 0.098, 0.042, 0.012), M.gold);
+    registerArmorPart({
+      name: 'kneeGuard' + side, stage: 1, jointName: 'knee' + side, mesh: kneeG,
+      homePos: [0, 0.005, 0.068],
+      openOffset: [s * 0.65, 0.14, 0.68], openRot: [-0.42, s * 0.25, 0]
+    });
+    const thF = new THREE.Group();
+    const thF1 = new THREE.Mesh(makePlateGeo(0.125, 0.34, 0.048, 0.011), M.gold);
+    const thF2 = new THREE.Mesh(makePlateGeo(0.065, 0.16, 0.018, 0.005), M.crimson);
+    thF2.position.set(0, 0.05, 0.022);
+    thF.add(thF1, thF2);
+    registerArmorPart({
+      name: 'thighFront' + side, stage: 1, jointName: 'thigh' + side, mesh: thF,
+      homePos: [0, -0.21, 0.078],
+      openOffset: [s * 0.80, 0.12, 0.66], openRot: [-0.22, s * 0.38, s * -0.15]
+    });
+    const thO = new THREE.Mesh(makePlateGeo(0.048, 0.32, 0.115, 0.009), M.crimson);
+    registerArmorPart({
+      name: 'thighOuter' + side, stage: 1, jointName: 'thigh' + side, mesh: thO,
+      homePos: [s * 0.085, -0.20, 0],
+      openOffset: [s * 1.05, 0.15, 0.06], openRot: [0, 0, s * -0.45]
+    });
+    const thB = new THREE.Mesh(makePlateGeo(0.115, 0.30, 0.046, 0.009), M.dark);
+    registerArmorPart({
+      name: 'thighBack' + side, stage: 1, jointName: 'thigh' + side, mesh: thB,
+      homePos: [0, -0.20, -0.075],
+      openOffset: [s * 0.72, 0.10, -0.68], openRot: [0.25, s * -0.22, 0]
+    });
+  }
+
+  // --- STAGE 2: PELVIS & SPINE (8 parts) ---
+  const pelvF = new THREE.Group();
+  pelvF.add(new THREE.Mesh(makePlateGeo(0.19, 0.16, 0.055, 0.012), M.crimson));
+  const chevron = new THREE.Mesh(makePlateGeo(0.12, 0.065, 0.022, 0.006), M.gold);
+  chevron.position.set(0, 0.025, 0.025);
+  pelvF.add(chevron);
+  registerArmorPart({
+    name: 'pelvisFront', stage: 2, jointName: 'hips', mesh: pelvF,
+    homePos: [0, 0.005, 0.115],
+    openOffset: [0, 0.08, 0.85], openRot: [-0.32, 0, 0]
+  });
+  const pelvB = new THREE.Mesh(makePlateGeo(0.22, 0.16, 0.052, 0.011), M.crimson);
+  registerArmorPart({
+    name: 'pelvisBack', stage: 2, jointName: 'hips', mesh: pelvB,
+    homePos: [0, 0.01, -0.112],
+    openOffset: [0, 0.08, -0.82], openRot: [0.32, 0, 0]
+  });
+  for (const side of ['L', 'R']) {
+    const s = side === 'L' ? 1 : -1;
+    const hp = new THREE.Mesh(makePlateGeo(0.048, 0.14, 0.145, 0.009), M.gold);
+    registerArmorPart({
+      name: 'hipPlate' + side, stage: 2, jointName: 'hips', mesh: hp,
+      homePos: [s * 0.165, 0.02, 0],
+      openOffset: [s * 1.08, 0.16, 0.05], openRot: [0, 0, s * -0.42]
+    });
+  }
+  const absL = new THREE.Mesh(makePlateGeo(0.23, 0.088, 0.044, 0.009), M.gold);
+  registerArmorPart({
+    name: 'absLower', stage: 2, jointName: 'spine', mesh: absL,
+    homePos: [0, 0.06, 0.114],
+    openOffset: [0, 0.12, 0.92], openRot: [-0.22, 0, 0]
+  });
+  const absU = new THREE.Mesh(makePlateGeo(0.255, 0.095, 0.046, 0.009), M.gold);
+  registerArmorPart({
+    name: 'absUpper', stage: 2, jointName: 'spine', mesh: absU,
+    homePos: [0, 0.155, 0.122],
+    openOffset: [0, 0.18, 0.96], openRot: [-0.18, 0, 0]
+  });
+  for (let i = 0; i < 2; i++) {
+    const spGrp = new THREE.Group();
+    spGrp.add(new THREE.Mesh(makePlateGeo(0.18, 0.082, 0.045, 0.008), M.dark));
+    const ridge = new THREE.Mesh(makePlateGeo(0.068, 0.072, 0.032, 0.006), M.gold);
+    ridge.position.z = -0.022;
+    spGrp.add(ridge);
+    registerArmorPart({
+      name: 'spineSeg' + (i + 1), stage: 2, jointName: 'spine', mesh: spGrp,
+      homePos: [0, 0.065 + i * 0.095, -0.112],
+      openOffset: [0, 0.15 + i * 0.06, -0.88], openRot: [0.24, 0, 0]
+    });
+  }
+
+  // --- STAGE 3: ARMS (12 parts) ---
+  for (const side of ['L', 'R']) {
+    const s = side === 'L' ? 1 : -1;
+    const bicO = new THREE.Mesh(makePlateGeo(0.056, 0.20, 0.105, 0.009), M.gold);
+    registerArmorPart({
+      name: 'bicepOuter' + side, stage: 3, jointName: 'upperArm' + side, mesh: bicO,
+      homePos: [s * 0.052, -0.15, 0],
+      openOffset: [s * 1.12, 0.24, 0.18], openRot: [0.1, s * 0.28, s * -0.45]
+    });
+    const bicI = new THREE.Mesh(makePlateGeo(0.044, 0.185, 0.092, 0.008), M.dark);
+    registerArmorPart({
+      name: 'bicepInner' + side, stage: 3, jointName: 'upperArm' + side, mesh: bicI,
+      homePos: [s * -0.048, -0.15, 0],
+      openOffset: [s * 0.85, 0.20, -0.35], openRot: [-0.15, s * -0.2, s * 0.25]
+    });
+    const elbG = new THREE.Mesh(makePlateGeo(0.072, 0.075, 0.042, 0.009), M.crimson);
+    registerArmorPart({
+      name: 'elbowGuard' + side, stage: 3, jointName: 'elbow' + side, mesh: elbG,
+      homePos: [0, 0, -0.046],
+      openOffset: [s * 1.05, 0.14, -0.52], openRot: [0.35, s * -0.2, 0]
+    });
+    const faO = new THREE.Group();
+    faO.add(new THREE.Mesh(makePlateGeo(0.062, 0.225, 0.092, 0.009), M.crimson));
+    const faTrim = new THREE.Mesh(makePlateGeo(0.022, 0.16, 0.042, 0.004), M.gold);
+    faTrim.position.set(s * 0.028, 0.01, 0);
+    faO.add(faTrim);
+    registerArmorPart({
+      name: 'forearmOuter' + side, stage: 3, jointName: 'forearm' + side, mesh: faO,
+      homePos: [s * 0.042, -0.135, 0.005],
+      openOffset: [s * 1.18, 0.10, 0.34], openRot: [-0.18, s * 0.35, s * -0.48]
+    });
+    const faI = new THREE.Mesh(makePlateGeo(0.044, 0.21, 0.082, 0.008), M.gold);
+    registerArmorPart({
+      name: 'forearmInner' + side, stage: 3, jointName: 'forearm' + side, mesh: faI,
+      homePos: [s * -0.038, -0.135, 0.005],
+      openOffset: [s * 0.92, 0.06, -0.40], openRot: [0.16, s * -0.25, s * 0.22]
+    });
+    const gaunt = new THREE.Group();
+    const backHand = new THREE.Mesh(makePlateGeo(0.056, 0.095, 0.088, 0.008), M.crimson);
+    backHand.position.set(0, -0.045, 0.006);
+    gaunt.add(backHand);
+    for (let f = 0; f < 4; f++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.065, 0.016), M.gold);
+      fin.position.set(s * -0.004, -0.115, -0.027 + f * 0.020);
+      fin.rotation.z = s * -0.12;
+      gaunt.add(fin);
+    }
+    const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.046, 0.018), M.gold);
+    thumb.position.set(s * -0.022, -0.072, 0.044);
+    thumb.rotation.x = 0.45;
+    gaunt.add(thumb);
+    const repDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.008, 16), M.repulsor);
+    repDisc.rotation.z = Math.PI / 2;
+    repDisc.position.set(s * -0.029, -0.055, 0.006);
+    gaunt.add(repDisc);
+    const palmCone = createThrusterCone(0.042, 0.56);
+    palmCone.position.set(s * -0.036, -0.065, 0.006);
+    palmCone.rotation.z = s * Math.PI * 0.5;
+    gaunt.add(palmCone);
+    thrusterCones.push(palmCone);
+    registerArmorPart({
+      name: 'gauntlet' + side, stage: 3, jointName: 'hand' + side, mesh: gaunt,
+      homePos: [0, 0, 0],
+      openOffset: [s * 1.24, -0.02, 0.50], openRot: [-0.3, s * 0.4, s * -0.35]
+    });
+  }
+
+  // --- STAGE 4: CHEST & SHOULDERS (10 parts) ---
+  const reactorGrp = new THREE.Group();
+  const centerPlate = new THREE.Mesh(makePlateGeo(0.165, 0.21, 0.046, 0.010), M.crimson);
+  reactorGrp.add(centerPlate);
+  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.022, 18), M.silver);
+  bezel.rotation.x = Math.PI / 2;
+  bezel.position.set(0, 0.012, 0.022);
+  reactorGrp.add(bezel);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.026, 18), M.reactor);
+  core.rotation.x = Math.PI / 2;
+  core.position.set(0, 0.012, 0.024);
+  reactorGrp.add(core);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.005, 8, 24), M.reactor);
+  ring.position.set(0, 0.012, 0.036);
+  reactorGrp.add(ring);
+  chestReactorLight.position.set(0, 0.012, 0.14);
+  reactorGrp.add(chestReactorLight);
+  registerArmorPart({
+    name: 'chestCenterReactor', stage: 4, jointName: 'chest', mesh: reactorGrp,
+    homePos: [0, 0.155, 0.136],
+    openOffset: [0, 0.24, 1.05], openRot: [-0.15, 0, 0]
+  });
+
+  for (const side of ['L', 'R']) {
+    const s = side === 'L' ? 1 : -1;
+    const pec = new THREE.Group();
+    pec.add(new THREE.Mesh(makePlateGeo(0.138, 0.175, 0.052, 0.011), M.crimson));
+    const accent = new THREE.Mesh(makePlateGeo(0.095, 0.042, 0.022, 0.005), M.gold);
+    accent.position.set(s * 0.015, -0.052, 0.022);
+    pec.add(accent);
+    registerArmorPart({
+      name: 'chestPec' + side, stage: 4, jointName: 'chest', mesh: pec,
+      homePos: [s * 0.118, 0.168, 0.122], homeRot: [0, s * 0.24, s * -0.06],
+      openOffset: [s * 0.66, 0.28, 0.92], openRot: [-0.16, s * 0.42, s * -0.14]
+    });
+  }
+
+  const collar = new THREE.Mesh(makePlateGeo(0.28, 0.068, 0.12, 0.010), M.gold);
+  registerArmorPart({
+    name: 'collarPlate', stage: 4, jointName: 'chest', mesh: collar,
+    homePos: [0, 0.278, 0.058], homeRot: [0.35, 0, 0],
+    openOffset: [0, 0.56, 0.62], openRot: [-0.32, 0, 0]
+  });
+
+  for (const side of ['L', 'R']) {
+    const s = side === 'L' ? 1 : -1;
+    const rib = new THREE.Mesh(makePlateGeo(0.048, 0.20, 0.145, 0.009), M.dark);
+    registerArmorPart({
+      name: 'ribSide' + side, stage: 4, jointName: 'chest', mesh: rib,
+      homePos: [s * 0.188, 0.115, 0],
+      openOffset: [s * 1.05, 0.24, -0.05], openRot: [0, 0, s * -0.35]
+    });
+  }
+
+  const backUpper = new THREE.Group();
+  backUpper.add(new THREE.Mesh(makePlateGeo(0.32, 0.23, 0.062, 0.012), M.crimson));
+  for (const s of [-1, 1]) {
+    const flapPivot = new THREE.Group();
+    flapPivot.position.set(s * 0.11, 0.075, -0.032);
+    const flapMesh = new THREE.Mesh(makePlateGeo(0.11, 0.16, 0.018, 0.005), M.gold);
+    flapMesh.position.set(0, -0.07, 0);
+    flapPivot.add(flapMesh);
+    backUpper.add(flapPivot);
+    backFlaps.push(flapPivot);
+  }
+  registerArmorPart({
+    name: 'backPlateUpper', stage: 4, jointName: 'chest', mesh: backUpper,
+    homePos: [0, 0.18, -0.128],
+    openOffset: [0, 0.34, -0.96], openRot: [0.32, 0, 0]
+  });
+
+  const backLower = new THREE.Mesh(makePlateGeo(0.19, 0.14, 0.055, 0.010), M.gold);
+  registerArmorPart({
+    name: 'backPlateSpine', stage: 4, jointName: 'chest', mesh: backLower,
+    homePos: [0, 0.045, -0.122],
+    openOffset: [0, 0.20, -0.90], openRot: [0.25, 0, 0]
+  });
+
+  for (const side of ['L', 'R']) {
+    const s = side === 'L' ? 1 : -1;
+    const paul = new THREE.Group();
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), M.crimson);
+    dome.scale.set(1.05, 0.92, 1.12);
+    dome.rotation.z = s * -0.48;
+    paul.add(dome);
+    const rim = new THREE.Mesh(makePlateGeo(0.088, 0.032, 0.12, 0.005), M.gold);
+    rim.position.set(s * 0.055, -0.045, 0);
+    rim.rotation.z = s * -0.52;
+    paul.add(rim);
+    registerArmorPart({
+      name: 'pauldron' + side, stage: 4, jointName: 'shoulder' + side, mesh: paul,
+      homePos: [s * 0.022, 0.032, 0],
+      openOffset: [s * 0.95, 0.56, -0.10], openRot: [0.12, 0, s * -0.62]
+    });
+  }
+
+  // --- STAGE 5: HELMET (6 parts) ---
+  const hBack = new THREE.Mesh(
+    new THREE.SphereGeometry(0.122, 16, 14, Math.PI * 0.25, Math.PI * 1.5, 0.2, Math.PI * 0.68),
+    M.crimson
+  );
+  hBack.rotation.y = Math.PI;
+  hBack.scale.set(0.92, 1.05, 1.04);
+  registerArmorPart({
+    name: 'helmetBack', stage: 5, jointName: 'head', mesh: hBack,
+    homePos: [0, 0.095, -0.008],
+    openOffset: [0, 0.52, -0.78], openRot: [0.38, 0, 0]
+  });
+
+  const hCrown = new THREE.Group();
+  const crownDome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.118, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.44),
+    M.crimson
+  );
+  crownDome.scale.set(0.92, 1.02, 1.06);
+  hCrown.add(crownDome);
+  const crest = new THREE.Mesh(makePlateGeo(0.036, 0.035, 0.14, 0.005), M.gold);
+  crest.position.set(0, 0.115, 0.005);
+  hCrown.add(crest);
+  registerArmorPart({
+    name: 'helmetCrown', stage: 5, jointName: 'head', mesh: hCrown,
+    homePos: [0, 0.098, 0.0],
+    openOffset: [0, 0.88, -0.18], openRot: [-0.25, 0, 0]
+  });
+
+  const hJaw = new THREE.Group();
+  hJaw.add(new THREE.Mesh(makePlateGeo(0.135, 0.056, 0.115, 0.010), M.crimson));
+  const chinGold = new THREE.Mesh(makePlateGeo(0.088, 0.038, 0.025, 0.006), M.gold);
+  chinGold.position.set(0, -0.004, 0.056);
+  hJaw.add(chinGold);
+  registerArmorPart({
+    name: 'helmetJaw', stage: 5, jointName: 'head', mesh: hJaw,
+    homePos: [0, 0.008, 0.038],
+    openOffset: [0, 0.25, 0.72], openRot: [0.45, 0, 0]
+  });
+
+  for (const side of ['L', 'R']) {
+    const s = side === 'L' ? 1 : -1;
+    const cheek = new THREE.Group();
+    cheek.add(new THREE.Mesh(makePlateGeo(0.036, 0.125, 0.125, 0.008), M.crimson));
+    const earPod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.018, 14), M.silver);
+    earPod.rotation.z = Math.PI / 2;
+    earPod.position.set(s * 0.018, 0.01, -0.02);
+    cheek.add(earPod);
+    registerArmorPart({
+      name: 'helmetCheek' + side, stage: 5, jointName: 'head', mesh: cheek,
+      homePos: [s * 0.098, 0.082, 0.006],
+      openOffset: [s * 0.78, 0.62, 0.10], openRot: [0, s * 0.22, s * -0.45]
+    });
+  }
+
+  const fp = new THREE.Group();
+  const faceUpper = new THREE.Mesh(makePlateGeo(0.146, 0.072, 0.044, 0.010), M.gold);
+  faceUpper.position.set(0, 0.052, 0);
+  const faceMid = new THREE.Mesh(makePlateGeo(0.132, 0.068, 0.046, 0.010), M.gold);
+  faceMid.position.set(0, -0.008, 0.006);
+  const faceMouth = new THREE.Mesh(makePlateGeo(0.098, 0.036, 0.038, 0.007), M.gold);
+  faceMouth.position.set(0, -0.052, 0.008);
+  const mouthSlit = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.007, 0.012), M.dark);
+  mouthSlit.position.set(0, -0.046, 0.025);
+  fp.add(faceUpper, faceMid, faceMouth, mouthSlit);
+  const eyeGeo = new THREE.BoxGeometry(0.042, 0.011, 0.014);
+  const eyeL = new THREE.Mesh(eyeGeo, M.eyeSlits);
+  eyeL.position.set(0.035, 0.019, 0.024);
+  eyeL.rotation.z = 0.09;
+  const eyeR = new THREE.Mesh(eyeGeo, M.eyeSlits);
+  eyeR.position.set(-0.035, 0.019, 0.024);
+  eyeR.rotation.z = -0.09;
+  fp.add(eyeL, eyeR);
+  registerArmorPart({
+    name: 'helmetFaceplate', stage: 5, jointName: 'head', mesh: fp,
+    homePos: [0, 0.092, 0.098],
+    openOffset: [0, 0.72, 0.88], openRot: [-0.62, 0, 0],
+    isFaceplate: true
+  });
+}
+
+buildMark42Armor();
+
+function computeGantryArmorTransforms() {
+  operator.root.position.set(GANTRY_X, 0, 0);
+  operator.root.rotation.set(0, 0, 0);
+  resetPose(operator);
+  applyStancePose(operator, 1.0);
+  operator.root.updateMatrixWorld(true);
+  const jointWorldMat = new THREE.Matrix4();
+  const localMat = new THREE.Matrix4();
+  const worldMat = new THREE.Matrix4();
+  const tmpScale = new THREE.Vector3();
+  for (const part of armorParts) {
+    jointWorldMat.copy(part.joint.matrixWorld);
+    localMat.compose(part.homeLocalPos, part.homeLocalQuat, new THREE.Vector3(1, 1, 1));
+    worldMat.multiplyMatrices(jointWorldMat, localMat);
+    worldMat.decompose(part.gantryAssembledPos, part.gantryAssembledQuat, tmpScale);
+    part.gantryOpenPos.copy(part.gantryAssembledPos).add(part.openOffset);
+    part.gantryOpenQuat.copy(part.gantryAssembledQuat).multiply(part.openDeltaQuat);
+  }
+}
+computeGantryArmorTransforms();
+
+// ============================================================================
+// 5. VISUAL FX
+// ============================================================================
+const lockFlashRings = [];
+const ringGeo = new THREE.RingGeometry(0.18, 0.24, 32);
+for (let i = 0; i < 6; i++) {
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0x8CE0FF, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const m = new THREE.Mesh(ringGeo, mat);
+  m.rotation.x = Math.PI / 2;
+  m.visible = false;
+  scene.add(m);
+  lockFlashRings.push({ mesh: m, mat, life: 0, active: false });
+}
+let nextRingIdx = 0;
+
+function spawnLockFlash(worldPos, intensity = 1.0) {
+  impactLight.position.copy(worldPos);
+  impactLight.intensity = 16 * intensity;
+  const r = lockFlashRings[nextRingIdx++ % lockFlashRings.length];
+  r.mesh.position.copy(worldPos);
+  r.mesh.scale.setScalar(0.4);
+  r.mesh.visible = true;
+  r.mat.opacity = 0.95;
+  r.life = 0.001;
+  r.active = true;
+}
+
+const DUST_COUNT = 160;
+const dustPositions = new Float32Array(DUST_COUNT * 3);
+const dustVel = [];
+for (let i = 0; i < DUST_COUNT; i++) {
+  const ang = Math.random() * Math.PI * 2;
+  dustVel.push({
+    vx: Math.cos(ang) * (1.8 + Math.random() * 4.2),
+    vy: 0.25 + Math.random() * 1.1,
+    vz: Math.sin(ang) * (1.8 + Math.random() * 4.2),
+    phase: Math.random()
+  });
+  dustPositions[i * 3 + 1] = -99;
+}
+const dustGeo = new THREE.BufferGeometry();
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+const dustMat = new THREE.PointsMaterial({
+  color: 0x8DBAFF, size: 0.14, transparent: true, opacity: 0,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+const dustPoints = new THREE.Points(dustGeo, dustMat);
+scene.add(dustPoints);
+
+const TRAIL_COUNT = 240;
+const trailPositions = new Float32Array(TRAIL_COUNT * 3);
+const trailMeta = [];
+for (let i = 0; i < TRAIL_COUNT; i++) {
+  trailPositions[i * 3 + 1] = -999;
+  trailMeta.push({
+    ox: (Math.random() - 0.5) * 0.42,
+    oz: (Math.random() - 0.5) * 0.35,
+    age: Math.random(),
+    speed: 18 + Math.random() * 24
+  });
+}
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+const trailMat = new THREE.PointsMaterial({
+  color: 0x99E6FF, size: 0.36, transparent: true, opacity: 0,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+const trailPoints = new THREE.Points(trailGeo, trailMat);
+scene.add(trailPoints);
+
+const SPEED_LINE_COUNT = 75;
+const speedLinesGroup = new THREE.Group();
+const speedLineMat = new THREE.MeshBasicMaterial({
+  color: 0xB8DCFF, transparent: true, opacity: 0,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+const speedLineGeo = new THREE.CylinderGeometry(0.012, 0.012, 5.5, 4);
+const speedLineItems = [];
+for (let i = 0; i < SPEED_LINE_COUNT; i++) {
+  const m = new THREE.Mesh(speedLineGeo, speedLineMat);
+  const ang = Math.random() * Math.PI * 2;
+  const rad = 2.4 + Math.random() * 10.0;
+  const yOff = (Math.random() - 0.5) * 34;
+  m.position.set(Math.cos(ang) * rad, yOff, Math.sin(ang) * rad);
+  speedLinesGroup.add(m);
+  speedLineItems.push({ mesh: m, ang, rad, yOff, spd: 32 + Math.random() * 35 });
+}
+speedLinesGroup.visible = false;
+scene.add(speedLinesGroup);
+
+// ============================================================================
+// 6. PROCEDURAL WALK CYCLE & POSE CONTROLLERS
+// ============================================================================
+function applyWalkCycle(op, phase, amplitude) {
+  const j = op.joints;
+  const a = amplitude;
+  const pL = phase;
+  const pR = phase + Math.PI;
+  const sinL = Math.sin(pL);
+  const cosL = Math.cos(pL);
+  const sinR = Math.sin(pR);
+  const cosR = Math.cos(pR);
+  j.hips.position.y = op.BASE_HIP_Y - (0.032 - 0.032 * Math.cos(2 * phase)) * a;
+  j.hips.position.x = -0.026 * Math.cos(phase) * a;
+  j.hips.rotation.z = 0.036 * Math.cos(phase) * a;
+  j.hips.rotation.y = 0.11 * sinL * a;
+  j.hips.rotation.x = 0.04 * a;
+  const swingKneeL = Math.max(0, cosL);
+  const swingKneeR = Math.max(0, cosR);
+  j.hipL.rotation.x = -0.52 * sinL * a;
+  j.kneeL.rotation.x = (0.08 + 0.86 * Math.pow(swingKneeL, 1.25)) * a;
+  j.ankleL.rotation.x = (-0.24 * sinL - 0.16 * swingKneeL) * a;
+  j.hipR.rotation.x = -0.52 * sinR * a;
+  j.kneeR.rotation.x = (0.08 + 0.86 * Math.pow(swingKneeR, 1.25)) * a;
+  j.ankleR.rotation.x = (-0.24 * sinR - 0.16 * swingKneeR) * a;
+  j.spine.rotation.y = -0.075 * sinL * a;
+  j.chest.rotation.y = -0.095 * sinL * a;
+  j.spine.rotation.x = 0.035 * a;
+  j.neck.rotation.y = 0.06 * sinL * a;
+  j.neck.rotation.x = -0.03 * a;
+  j.shoulderL.rotation.x = 0.44 * sinL * a;
+  j.shoulderR.rotation.x = 0.44 * sinR * a;
+  j.shoulderL.rotation.z = 0.08;
+  j.shoulderR.rotation.z = -0.08;
+  j.elbowL.rotation.x = (-0.18 - 0.36 * Math.max(0, -sinL)) * a;
+  j.elbowR.rotation.x = (-0.18 - 0.36 * Math.max(0, -sinR)) * a;
+}
+
+function applyIdleBreathing(op, elapsed, intensity = 1.0) {
+  const j = op.joints;
+  const breath = Math.sin(elapsed * 2.1);
+  const sway = Math.sin(elapsed * 0.85);
+  j.chest.rotation.x -= 0.018 * breath * intensity;
+  j.shoulderL.rotation.z += 0.014 * breath * intensity;
+  j.shoulderR.rotation.z -= 0.014 * breath * intensity;
+  j.hips.position.x += 0.012 * sway * intensity;
+  j.hips.rotation.z += 0.012 * sway * intensity;
+  j.neck.rotation.y += 0.025 * Math.sin(elapsed * 0.6) * intensity;
+}
+
+function applyLaunchCrouchPose(op, blend, microJitter = 0) {
+  const j = op.joints;
+  const b = blend;
+  const jit = microJitter;
+  j.hips.position.y = THREE.MathUtils.lerp(op.BASE_HIP_Y - 0.015, op.BASE_HIP_Y - 0.275, b) + jit * 0.004;
+  j.hips.position.z = THREE.MathUtils.lerp(0, -0.06, b);
+  j.hipL.rotation.x = THREE.MathUtils.lerp(0, -0.96, b);
+  j.hipR.rotation.x = THREE.MathUtils.lerp(0, -0.96, b);
+  j.hipL.rotation.z = THREE.MathUtils.lerp(0.065, 0.16, b);
+  j.hipR.rotation.z = THREE.MathUtils.lerp(-0.065, -0.16, b);
+  j.hipL.rotation.y = THREE.MathUtils.lerp(0.06, 0.15, b);
+  j.hipR.rotation.y = THREE.MathUtils.lerp(-0.06, -0.15, b);
+  j.kneeL.rotation.x = THREE.MathUtils.lerp(0, 1.18, b);
+  j.kneeR.rotation.x = THREE.MathUtils.lerp(0, 1.18, b);
+  j.ankleL.rotation.x = THREE.MathUtils.lerp(0, -0.22, b);
+  j.ankleR.rotation.x = THREE.MathUtils.lerp(0, -0.22, b);
+  j.ankleL.rotation.z = THREE.MathUtils.lerp(-0.065, -0.15, b);
+  j.ankleR.rotation.z = THREE.MathUtils.lerp(0.065, 0.15, b);
+  j.spine.rotation.x = THREE.MathUtils.lerp(0, 0.36, b) + jit * 0.01;
+  j.chest.rotation.x = THREE.MathUtils.lerp(0, 0.24, b);
+  j.neck.rotation.x = THREE.MathUtils.lerp(0, -0.46, b);
+  j.shoulderL.rotation.x = THREE.MathUtils.lerp(0.04, 0.62, b);
+  j.shoulderR.rotation.x = THREE.MathUtils.lerp(0.04, 0.62, b);
+  j.shoulderL.rotation.z = THREE.MathUtils.lerp(0.24, 0.44, b);
+  j.shoulderR.rotation.z = THREE.MathUtils.lerp(-0.24, -0.44, b);
+  j.elbowL.rotation.x = THREE.MathUtils.lerp(-0.20, -0.12, b);
+  j.elbowR.rotation.x = THREE.MathUtils.lerp(-0.20, -0.12, b);
+  j.wristL.rotation.z = THREE.MathUtils.lerp(0.14, 0.68, b);
+  j.wristR.rotation.z = THREE.MathUtils.lerp(-0.14, -0.68, b);
+}
+
+function applyFlightPose(op, blend) {
+  const j = op.joints;
+  const b = blend;
+  j.hips.position.y = THREE.MathUtils.lerp(op.BASE_HIP_Y - 0.275, op.BASE_HIP_Y, b);
+  j.hips.position.z = THREE.MathUtils.lerp(-0.06, 0, b);
+  j.hipL.rotation.x = THREE.MathUtils.lerp(-0.96, 0.08, b);
+  j.hipR.rotation.x = THREE.MathUtils.lerp(-0.96, 0.04, b);
+  j.hipL.rotation.z = THREE.MathUtils.lerp(0.16, -0.02, b);
+  j.hipR.rotation.z = THREE.MathUtils.lerp(-0.16, 0.02, b);
+  j.hipL.rotation.y = THREE.MathUtils.lerp(0.15, 0, b);
+  j.hipR.rotation.y = THREE.MathUtils.lerp(-0.15, 0, b);
+  j.kneeL.rotation.x = THREE.MathUtils.lerp(1.18, 0.05, b);
+  j.kneeR.rotation.x = THREE.MathUtils.lerp(1.18, 0.08, b);
+  j.ankleL.rotation.x = THREE.MathUtils.lerp(-0.22, 0.36, b);
+  j.ankleR.rotation.x = THREE.MathUtils.lerp(-0.22, 0.36, b);
+  j.ankleL.rotation.z = THREE.MathUtils.lerp(-0.15, 0, b);
+  j.ankleR.rotation.z = THREE.MathUtils.lerp(0.15, 0, b);
+  j.spine.rotation.x = THREE.MathUtils.lerp(0.36, -0.10, b);
+  j.chest.rotation.x = THREE.MathUtils.lerp(0.24, -0.08, b);
+  j.neck.rotation.x = THREE.MathUtils.lerp(-0.46, -0.18, b);
+  j.shoulderL.rotation.x = THREE.MathUtils.lerp(0.62, 0.28, b);
+  j.shoulderR.rotation.x = THREE.MathUtils.lerp(0.62, 0.28, b);
+  j.shoulderL.rotation.z = THREE.MathUtils.lerp(0.44, 0.22, b);
+  j.shoulderR.rotation.z = THREE.MathUtils.lerp(-0.44, -0.22, b);
+  j.elbowL.rotation.x = THREE.MathUtils.lerp(-0.12, -0.06, b);
+  j.elbowR.rotation.x = THREE.MathUtils.lerp(-0.12, -0.06, b);
+  j.wristL.rotation.z = THREE.MathUtils.lerp(0.68, 0.55, b);
+  j.wristR.rotation.z = THREE.MathUtils.lerp(-0.68, -0.55, b);
+}
+
+// ============================================================================
+// 7. WEB AUDIO SYNTHESIZER
+// ============================================================================
+class SuitAudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.noiseBuf = null;
+  }
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -10;
+      comp.ratio.value = 4;
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.72;
+      this.master.connect(comp);
+      comp.connect(this.ctx.destination);
+      const sr = this.ctx.sampleRate;
+      this.noiseBuf = this.ctx.createBuffer(1, sr * 3, sr);
+      const data = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  }
+  playSuitOpen() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    const filt = this.ctx.createBiquadFilter();
+    osc.type = 'sawtooth';
+    osc2.type = 'triangle';
+    osc.frequency.setValueAtTime(110, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.55);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.95);
+    osc2.frequency.setValueAtTime(222, now);
+    osc2.frequency.exponentialRampToValueAtTime(685, now + 0.55);
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(620, now);
+    filt.Q.value = 2.5;
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.16, now + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.98);
+    osc.connect(filt); osc2.connect(filt); filt.connect(g); g.connect(this.master);
+    osc.start(now); osc2.start(now);
+    osc.stop(now + 1.0); osc2.stop(now + 1.0);
+    const n = this.ctx.createBufferSource();
+    n.buffer = this.noiseBuf;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(2600, now);
+    hp.frequency.exponentialRampToValueAtTime(950, now + 0.85);
+    hp.Q.value = 1.4;
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.001, now);
+    ng.gain.linearRampToValueAtTime(0.22, now + 0.06);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.92);
+    n.connect(hp); hp.connect(ng); ng.connect(this.master);
+    n.start(now); n.stop(now + 0.95);
+    for (let i = 0; i < 6; i++) {
+      const t = now + 0.05 + i * 0.115;
+      const cOsc = this.ctx.createOscillator();
+      const cg = this.ctx.createGain();
+      cOsc.type = 'square';
+      cOsc.frequency.setValueAtTime(420 + i * 95, t);
+      cOsc.frequency.exponentialRampToValueAtTime(160 + i * 35, t + 0.045);
+      cg.gain.setValueAtTime(0.075, t);
+      cg.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+      cOsc.connect(cg); cg.connect(this.master);
+      cOsc.start(t); cOsc.stop(t + 0.055);
+    }
+  }
+  playFootstep(idx = 0) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const pitchVar = (idx % 2 === 0) ? 1.0 : 0.94;
+    const thud = this.ctx.createOscillator();
+    const tg = this.ctx.createGain();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(92 * pitchVar, now);
+    thud.frequency.exponentialRampToValueAtTime(36, now + 0.11);
+    tg.gain.setValueAtTime(0.28, now);
+    tg.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    thud.connect(tg); tg.connect(this.master);
+    thud.start(now); thud.stop(now + 0.14);
+    const scuff = this.ctx.createBufferSource();
+    scuff.buffer = this.noiseBuf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1450 * pitchVar;
+    bp.Q.value = 2.0;
+    const sg = this.ctx.createGain();
+    sg.gain.setValueAtTime(0.06, now);
+    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+    scuff.connect(bp); bp.connect(sg); sg.connect(this.master);
+    scuff.start(now, Math.random() * 1.5, 0.09);
+  }
+  playArmorLock(stage) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const base = 185 * Math.pow(1.14, stage);
+    const sub = this.ctx.createOscillator();
+    const subG = this.ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(125 + stage * 14, now);
+    sub.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+    subG.gain.setValueAtTime(0.32, now);
+    subG.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    sub.connect(subG); subG.connect(this.master);
+    sub.start(now); sub.stop(now + 0.19);
+    const ratios = [1.0, 2.38, 3.92, 5.45];
+    ratios.forEach((r, idx) => {
+      const o = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      o.type = idx % 2 === 0 ? 'triangle' : 'square';
+      o.frequency.setValueAtTime(base * r, now);
+      o.frequency.exponentialRampToValueAtTime(base * r * 0.92, now + 0.22);
+      og.gain.setValueAtTime(0.11 / (idx + 1), now);
+      og.gain.exponentialRampToValueAtTime(0.0008, now + 0.16 + idx * 0.03);
+      o.connect(og); og.connect(this.master);
+      o.start(now); o.stop(now + 0.26);
+    });
+    const n = this.ctx.createBufferSource();
+    n.buffer = this.noiseBuf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1800 + stage * 320;
+    bp.Q.value = 3.2;
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.22, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    n.connect(bp); bp.connect(ng); ng.connect(this.master);
+    n.start(now, Math.random(), 0.10);
+  }
+  playFaceplateIgnition() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.playArmorLock(5.8);
+    const t0 = now + 0.065;
+    const notes = [880, 1318.5, 1760];
+    notes.forEach((freq, i) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      const st = t0 + i * 0.055;
+      o.frequency.setValueAtTime(freq, st);
+      o.frequency.exponentialRampToValueAtTime(freq * 1.03, st + 0.12);
+      g.gain.setValueAtTime(0.001, st);
+      g.gain.linearRampToValueAtTime(0.12, st + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.20);
+      o.connect(g); g.connect(this.master);
+      o.start(st); o.stop(st + 0.22);
+    });
+  }
+  playThrusterSpool() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const whine = this.ctx.createOscillator();
+    const whine2 = this.ctx.createOscillator();
+    const wg = this.ctx.createGain();
+    whine.type = 'sawtooth';
+    whine2.type = 'sine';
+    whine.frequency.setValueAtTime(160, now);
+    whine.frequency.exponentialRampToValueAtTime(1020, now + 0.98);
+    whine2.frequency.setValueAtTime(320, now);
+    whine2.frequency.exponentialRampToValueAtTime(2040, now + 0.98);
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(600, now);
+    lp.frequency.exponentialRampToValueAtTime(3400, now + 0.95);
+    wg.gain.setValueAtTime(0.001, now);
+    wg.gain.linearRampToValueAtTime(0.13, now + 0.85);
+    wg.gain.exponentialRampToValueAtTime(0.001, now + 1.12);
+    whine.connect(lp); whine2.connect(lp); lp.connect(wg); wg.connect(this.master);
+    whine.start(now); whine2.start(now);
+    whine.stop(now + 1.15); whine2.stop(now + 1.15);
+    const n = this.ctx.createBufferSource();
+    n.buffer = this.noiseBuf;
+    n.loop = true;
+    const rlp = this.ctx.createBiquadFilter();
+    rlp.type = 'lowpass';
+    rlp.frequency.setValueAtTime(140, now);
+    rlp.frequency.exponentialRampToValueAtTime(420, now + 0.95);
+    const rg = this.ctx.createGain();
+    rg.gain.setValueAtTime(0.001, now);
+    rg.gain.linearRampToValueAtTime(0.32, now + 0.92);
+    rg.gain.exponentialRampToValueAtTime(0.01, now + 1.15);
+    n.connect(rlp); rlp.connect(rg); rg.connect(this.master);
+    n.start(now); n.stop(now + 1.18);
+  }
+  playLaunchRoar() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const boom = this.ctx.createOscillator();
+    const bg = this.ctx.createGain();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(135, now);
+    boom.frequency.exponentialRampToValueAtTime(28, now + 0.45);
+    bg.gain.setValueAtTime(0.48, now);
+    bg.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    boom.connect(bg); bg.connect(this.master);
+    boom.start(now); boom.stop(now + 0.58);
+    const jet = this.ctx.createBufferSource();
+    jet.buffer = this.noiseBuf;
+    jet.loop = true;
+    const filt = this.ctx.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(320, now);
+    filt.frequency.exponentialRampToValueAtTime(1650, now + 0.85);
+    filt.frequency.exponentialRampToValueAtTime(720, now + 2.35);
+    filt.Q.setValueAtTime(0.75, now);
+    filt.Q.linearRampToValueAtTime(2.6, now + 2.2);
+    const jg = this.ctx.createGain();
+    jg.gain.setValueAtTime(0.001, now);
+    jg.gain.linearRampToValueAtTime(0.46, now + 0.08);
+    jg.gain.exponentialRampToValueAtTime(0.14, now + 1.45);
+    jg.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
+    jet.connect(filt); filt.connect(jg); jg.connect(this.master);
+    jet.start(now); jet.stop(now + 2.55);
+  }
+}
+const audio = new SuitAudioEngine();
+
+// ============================================================================
+// 8. EASING & TIMELINE
+// ============================================================================
+const Ease = {
+  inOutCubic: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  outCubic: (t) => 1 - Math.pow(1 - t, 3),
+  inCubic: (t) => t * t * t,
+  outBack: (t) => {
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  },
+  inQuad: (t) => t * t,
+  outQuad: (t) => 1 - (1 - t) * (1 - t),
+  clamp01: (v) => Math.max(0, Math.min(1, v))
+};
+
+const PHASES = {
+  IDLE: 'IDLE',
+  SUIT_OPEN: 'SUIT_OPEN',
+  WALK_IN: 'WALK_IN',
+  LOCK_ON: 'LOCK_ON',
+  LAUNCH_POSE: 'LAUNCH_POSE',
+  LAUNCH: 'LAUNCH',
+  VISOR_TRANSITION: 'VISOR_TRANSITION',
+  HUD_ACTIVE: 'HUD_ACTIVE'
+};
+
+const LOCK_STAGES = [
+  { stage: 0, start: 3.20, end: 3.52, impactY: 0.14, label: 'BOOTS LOCKED' },
+  { stage: 1, start: 3.52, end: 3.88, impactY: 0.62, label: 'LEGS LOCKED' },
+  { stage: 2, start: 3.88, end: 4.24, impactY: 1.02, label: 'PELVIS & SPINE LOCKED' },
+  { stage: 3, start: 4.24, end: 4.62, impactY: 1.24, label: 'GAUNTLETS & ARMS LOCKED' },
+  { stage: 4, start: 4.62, end: 5.02, impactY: 1.38, label: 'CHEST & PAULDRONS LOCKED' },
+  { stage: 5, start: 5.02, end: 5.36, impactY: 1.66, label: 'HELMET SEALED' }
+];
+const FACEPLATE_START = 5.34;
+const FACEPLATE_END = 5.56;
+
+const state = {
+  phase: PHASES.IDLE,
+  running: false,
+  seqTime: 0,
+  idleTime: 0,
+  triggered: new Set(),
+  cameraShake: 0,
+  lastFootstepIdx: -1
+};
+
+const phaseTextEl = document.getElementById('phaseText');
+const engageBtn = document.getElementById('engageBtn');
+const replayBtn = document.getElementById('replayBtn');
+const flashOverlay = document.getElementById('flashOverlay');
+const visorHud = document.getElementById('visorHud');
+const hudAltEl = document.getElementById('hudAlt');
+
+function triggerOnce(key, fn) {
+  if (!state.triggered.has(key)) {
+    state.triggered.add(key);
+    fn();
+  }
+}
+
+function resetSimulation(startImmediately = false) {
+  state.seqTime = 0;
+  state.triggered.clear();
+  state.cameraShake = 0;
+  state.lastFootstepIdx = -1;
+  state.running = startImmediately;
+  state.phase = startImmediately ? PHASES.SUIT_OPEN : PHASES.IDLE;
+  for (const part of armorParts) {
+    part.locked = false;
+    armorWorldGroup.add(part.wrapper);
+    part.wrapper.position.copy(part.gantryAssembledPos);
+    part.wrapper.quaternion.copy(part.gantryAssembledQuat);
+  }
+  operator.root.position.set(OPERATOR_START_X, 0, 0);
+  operator.root.rotation.set(0, 0.26, 0);
+  resetPose(operator);
+  armorMaterials.eyeSlits.emissiveIntensity = 0.0;
+  armorMaterials.repulsor.emissiveIntensity = 0.4;
+  for (const cone of thrusterCones) {
+    cone.visible = false;
+    cone.scale.set(0.01, 0.01, 0.01);
+  }
+  for (const flap of backFlaps) flap.rotation.x = 0;
+  doorLeft.position.x = GANTRY_X;
+  doorRight.position.x = GANTRY_X;
+  dustMat.opacity = 0;
+  trailMat.opacity = 0;
+  speedLinesGroup.visible = false;
+  speedLineMat.opacity = 0;
+  thrusterLight.intensity = 0;
+  impactLight.intensity = 0;
+  camera.fov = 42;
+  camera.updateProjectionMatrix();
+  scene.fog.density = 0.024;
+  flashOverlay.style.opacity = '0';
+  visorHud.classList.remove('active');
+  if (startImmediately) {
+    engageBtn.classList.add('hidden');
+    replayBtn.classList.add('hidden');
+  } else {
+    engageBtn.classList.remove('hidden');
+    replayBtn.classList.add('hidden');
+    phaseTextEl.textContent = 'STATUS: STANDBY';
+  }
+}
+
+engageBtn.addEventListener('click', () => {
+  audio.init();
+  resetSimulation(true);
+});
+replayBtn.addEventListener('click', () => {
+  audio.init();
+  resetSimulation(true);
+});
+
+// ============================================================================
+// 9. CAMERA CHOREOGRAPHY
+// ============================================================================
+const camPos = new THREE.Vector3();
+const camTarget = new THREE.Vector3();
+const tmpHeadWorld = new THREE.Vector3();
+const tmpJointWorld = new THREE.Matrix4();
+const tmpLocalMat = new THREE.Matrix4();
+const tmpTargetMat = new THREE.Matrix4();
+const tmpTargetPos = new THREE.Vector3();
+const tmpTargetQuat = new THREE.Quaternion();
+const tmpScaleVec = new THREE.Vector3();
+
+function updateCamera(t, dt) {
+  let targetFov = 42;
+  if (!state.running && state.phase === PHASES.IDLE) {
+    const drift = Math.sin(state.idleTime * 0.35) * 0.22;
+    camPos.set(0.0 + drift, 1.55, 5.15);
+    camTarget.set(-0.02, 1.02, 0);
+  } else if (t < 1.0) {
+    const p = Ease.inOutCubic(t / 1.0);
+    camPos.set(
+      THREE.MathUtils.lerp(0.0, 0.25, p),
+      THREE.MathUtils.lerp(1.55, 1.50, p),
+      THREE.MathUtils.lerp(5.15, 4.75, p)
+    );
+    camTarget.set(THREE.MathUtils.lerp(-0.02, 0.45, p), 1.04, 0);
+  } else if (t < 3.2) {
+    const p = Ease.inOutCubic((t - 1.0) / 2.2);
+    camPos.set(
+      THREE.MathUtils.lerp(0.25, 2.75, p),
+      THREE.MathUtils.lerp(1.50, 1.52, p),
+      THREE.MathUtils.lerp(4.75, 3.15, p)
+    );
+    camTarget.set(
+      THREE.MathUtils.lerp(0.45, GANTRY_X, p),
+      THREE.MathUtils.lerp(1.04, 1.08, p),
+      0
+    );
+  } else if (t < 5.6) {
+    const p = Ease.inOutCubic((t - 3.2) / 2.4);
+    const sweepAngle = THREE.MathUtils.lerp(0.48, -0.18, p);
+    const radius = THREE.MathUtils.lerp(3.45, 1.65, p);
+    camPos.set(
+      GANTRY_X + Math.sin(sweepAngle) * radius,
+      THREE.MathUtils.lerp(0.95, 1.66, p),
+      Math.cos(sweepAngle) * radius
+    );
+    camTarget.set(GANTRY_X, THREE.MathUtils.lerp(0.68, 1.62, p), 0.02);
+    targetFov = THREE.MathUtils.lerp(42, 36, p);
+  } else if (t < 6.6) {
+    const p = Ease.outCubic((t - 5.6) / 0.72);
+    camPos.set(
+      THREE.MathUtils.lerp(GANTRY_X - 0.30, GANTRY_X - 0.95, p),
+      THREE.MathUtils.lerp(1.66, 0.46, p),
+      THREE.MathUtils.lerp(1.62, 2.65, p)
+    );
+    camTarget.set(GANTRY_X, THREE.MathUtils.lerp(1.62, 1.05, p), 0);
+    targetFov = THREE.MathUtils.lerp(36, 48, p);
+  } else if (t < 8.2) {
+    const p = Ease.clamp01((t - 6.6) / 1.6);
+    const heroY = operator.root.position.y;
+    const lagY = heroY - THREE.MathUtils.lerp(0.55, 2.25, Ease.outCubic(p));
+    const orbit = THREE.MathUtils.lerp(-0.35, 0.42, Ease.inOutCubic(p));
+    const dist = THREE.MathUtils.lerp(2.85, 3.65, p);
+    camPos.set(
+      GANTRY_X + Math.sin(orbit) * dist,
+      Math.max(0.46, lagY),
+      Math.cos(orbit) * dist
+    );
+    camTarget.set(GANTRY_X, heroY + 1.15, 0);
+    targetFov = THREE.MathUtils.lerp(48, 72, Ease.outQuad(p));
+  } else {
+    operator.joints.head.getWorldPosition(tmpHeadWorld);
+    const p = Ease.clamp01((t - 8.2) / 0.66);
+    if (p < 0.52) {
+      const u = Ease.inOutCubic(p / 0.52);
+      const startOff = new THREE.Vector3(1.48, -1.9, 3.3);
+      const frontOff = new THREE.Vector3(0.0, 0.08, 0.78);
+      camPos.copy(tmpHeadWorld).add(startOff.lerp(frontOff, u));
+      camTarget.copy(tmpHeadWorld).add(new THREE.Vector3(0, 0.09, 0.06));
+      targetFov = THREE.MathUtils.lerp(72, 46, u);
+    } else {
+      const u = Ease.inCubic((p - 0.52) / 0.48);
+      const zOff = THREE.MathUtils.lerp(0.78, -0.02, u);
+      camPos.copy(tmpHeadWorld).add(new THREE.Vector3(0, 0.09, zOff));
+      camTarget.copy(tmpHeadWorld).add(new THREE.Vector3(0, 0.09, -0.8));
+      targetFov = THREE.MathUtils.lerp(46, 30, u);
+    }
+  }
+  if (state.cameraShake > 0.001) {
+    const s = state.cameraShake;
+    camPos.x += (Math.random() - 0.5) * s;
+    camPos.y += (Math.random() - 0.5) * s;
+    camPos.z += (Math.random() - 0.5) * s * 0.6;
+    state.cameraShake = Math.max(0, state.cameraShake - dt * 0.42);
+  }
+  camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, Math.min(1, dt * 12));
+  camera.updateProjectionMatrix();
+  camera.position.copy(camPos);
+  camera.lookAt(camTarget);
+}
+
+// ============================================================================
+// 10. MASTER SEQUENCE UPDATE LOOP
+// ============================================================================
+function updateSequence(dt) {
+  if (impactLight.intensity > 0.01) {
+    impactLight.intensity = Math.max(0, impactLight.intensity - dt * 52);
+  }
+  for (const r of lockFlashRings) {
+    if (!r.active) continue;
+    r.life += dt * 3.8;
+    if (r.life >= 1) {
+      r.active = false;
+      r.mesh.visible = false;
+    } else {
+      const s = 0.4 + Ease.outCubic(r.life) * 3.6;
+      r.mesh.scale.setScalar(s);
+      r.mat.opacity = (1 - r.life) * 0.85;
+    }
+  }
+  const pulseBase = state.running ? state.seqTime : state.idleTime;
+  const reactorPulse = 3.0 + Math.sin(pulseBase * 4.2) * 0.55;
+  armorMaterials.reactor.emissiveIntensity = reactorPulse;
+  chestReactorLight.intensity = 1.4 + Math.sin(pulseBase * 4.2) * 0.35;
+
+  if (!state.running) {
+    state.idleTime += dt;
+    operator.root.position.set(OPERATOR_START_X, 0, 0);
+    operator.root.rotation.set(0, 0.26, 0);
+    resetPose(operator);
+    applyIdleBreathing(operator, state.idleTime, 1.0);
+    operator.root.updateMatrixWorld(true);
+    const gGlow = 1.3 + Math.sin(state.idleTime * 2.0) * 0.2;
+    for (const m of gantryLightCols) m.emissiveIntensity = gGlow;
+    for (const b of gantryBeams) b.opacity = 0.05;
+    updateCamera(0, dt);
+    return;
+  }
+
+  state.seqTime += dt;
+  const t = state.seqTime;
+
+  if (t < 1.0) {
+    state.phase = PHASES.SUIT_OPEN;
+    phaseTextEl.textContent = 'PHASE 01 // SUIT SHELL DEPLOYING';
+    triggerOnce('audio_suit_open', () => audio.playSuitOpen());
+    operator.root.position.set(OPERATOR_START_X, 0, 0);
+    operator.root.rotation.set(0, THREE.MathUtils.lerp(0.26, 0.65, Ease.inOutCubic(t)), 0);
+    resetPose(operator);
+    applyIdleBreathing(operator, t, 0.8);
+    for (const part of armorParts) {
+      const stDelay = part.stage * 0.075;
+      const p = Ease.outBack(Ease.clamp01((t - stDelay) / 0.58));
+      part.wrapper.position.lerpVectors(part.gantryAssembledPos, part.gantryOpenPos, p);
+      part.wrapper.quaternion.slerpQuaternions(part.gantryAssembledQuat, part.gantryOpenQuat, Ease.clamp01(p));
+    }
+    const brighten = Ease.outCubic(t);
+    for (const m of gantryLightCols) m.emissiveIntensity = THREE.MathUtils.lerp(1.3, 4.8, brighten);
+    for (const b of gantryBeams) b.opacity = THREE.MathUtils.lerp(0.05, 0.22, brighten);
+    daisGlowRing.material.emissiveIntensity = THREE.MathUtils.lerp(2.2, 5.0, brighten);
+  }
+
+  else if (t < 3.2) {
+    state.phase = PHASES.WALK_IN;
+    phaseTextEl.textContent = 'PHASE 02 // OPERATOR INGRESS';
+    for (const part of armorParts) {
+      const bob = Math.sin(t * 2.6 + part.hoverSeed) * 0.018;
+      part.wrapper.position.copy(part.gantryOpenPos);
+      part.wrapper.position.y += bob;
+      part.wrapper.quaternion.copy(part.gantryOpenQuat);
+    }
+    resetPose(operator);
+    if (t < 1.28) {
+      const u = Ease.inOutCubic((t - 1.0) / 0.28);
+      operator.root.position.set(OPERATOR_START_X, 0, 0);
+      operator.root.rotation.y = THREE.MathUtils.lerp(0.65, Math.PI / 2, u);
+      applyIdleBreathing(operator, t, 0.6);
+    } else if (t < 2.78) {
+      const walkDur = 1.50;
+      const u = Ease.clamp01((t - 1.28) / walkDur);
+      const easedDistU = u < 0.14
+        ? 0.14 * Ease.inQuad(u / 0.14)
+        : (u > 0.86 ? 1 - 0.14 * Ease.inQuad((1 - u) / 0.14) : u);
+      const totalDist = GANTRY_X - OPERATOR_START_X;
+      const distTraveled = easedDistU * totalDist;
+      operator.root.position.set(OPERATOR_START_X + distTraveled, 0, 0);
+      operator.root.rotation.y = Math.PI / 2;
+      const STRIDE_LEN = 1.20;
+      const walkPhase = (distTraveled / STRIDE_LEN) * Math.PI * 2;
+      const env = Math.min(1, u / 0.14) * Math.min(1, (1 - u) / 0.14);
+      applyWalkCycle(operator, walkPhase, env);
+      const stepIndex = Math.floor((walkPhase + Math.PI * 0.5) / Math.PI) - 1;
+      if (stepIndex > state.lastFootstepIdx && stepIndex >= 0 && stepIndex < 4) {
+        state.lastFootstepIdx = stepIndex;
+        audio.playFootstep(stepIndex);
+      }
+    } else {
+      const u = Ease.inOutCubic((t - 2.78) / 0.42);
+      operator.root.position.set(GANTRY_X, 0, 0);
+      operator.root.rotation.y = THREE.MathUtils.lerp(Math.PI / 2, 0, u);
+      applyStancePose(operator, u);
+    }
+  }
+
+  else if (t < 5.6) {
+    state.phase = PHASES.LOCK_ON;
+    operator.root.position.set(GANTRY_X, 0, 0);
+    operator.root.rotation.set(0, 0, 0);
+    resetPose(operator);
+    applyStancePose(operator, 1.0);
+    applyIdleBreathing(operator, t, 0.35);
+    for (const st of LOCK_STAGES) {
+      const dtSince = t - st.end;
+      if (dtSince >= 0 && dtSince < 0.18) {
+        const recoil = Math.sin((dtSince / 0.18) * Math.PI) * 0.032;
+        operator.joints.spine.rotation.x += recoil;
+      }
+    }
+    operator.root.updateMatrixWorld(true);
+    for (const st of LOCK_STAGES) {
+      if (t >= st.end) {
+        triggerOnce('lock_stage_' + st.stage, () => {
+          audio.playArmorLock(st.stage);
+          spawnLockFlash(new THREE.Vector3(GANTRY_X, st.impactY, 0.08), 1.0);
+          state.cameraShake = Math.max(state.cameraShake, 0.042 + st.stage * 0.005);
+          phaseTextEl.textContent = `PHASE 03 // ${st.label}`;
+        });
+      }
+    }
+    for (const part of armorParts) {
+      if (part.locked) continue;
+      let pStart, pEnd;
+      if (part.isFaceplate) {
+        pStart = FACEPLATE_START;
+        pEnd = FACEPLATE_END;
+      } else {
+        const cfg = LOCK_STAGES[part.stage];
+        pStart = cfg.start;
+        pEnd = cfg.end;
+      }
+      if (t < pStart) {
+        const bob = Math.sin(t * 2.8 + part.hoverSeed) * 0.015;
+        part.wrapper.position.copy(part.gantryOpenPos);
+        part.wrapper.position.y += bob;
+        part.wrapper.quaternion.copy(part.gantryOpenQuat);
+      } else if (t < pEnd) {
+        tmpJointWorld.copy(part.joint.matrixWorld);
+        tmpLocalMat.compose(part.homeLocalPos, part.homeLocalQuat, tmpScaleVec.set(1, 1, 1));
+        tmpTargetMat.multiplyMatrices(tmpJointWorld, tmpLocalMat);
+        tmpTargetMat.decompose(tmpTargetPos, tmpTargetQuat, tmpScaleVec);
+        const u = Ease.clamp01((t - pStart) / (pEnd - pStart));
+        const eased = u < 0.82
+          ? Ease.inCubic(u / 0.82) * 1.035
+          : THREE.MathUtils.lerp(1.035, 1.0, (u - 0.82) / 0.18);
+        part.wrapper.position.lerpVectors(part.gantryOpenPos, tmpTargetPos, eased);
+        part.wrapper.quaternion.slerpQuaternions(part.gantryOpenQuat, tmpTargetQuat, Ease.clamp01(u * 1.15));
+      } else {
+        part.locked = true;
+        part.joint.add(part.wrapper);
+        part.wrapper.position.copy(part.homeLocalPos);
+        part.wrapper.quaternion.copy(part.homeLocalQuat);
+      }
+    }
+    if (t >= FACEPLATE_END) {
+      triggerOnce('faceplate_ignite', () => {
+        audio.playFaceplateIgnition();
+        spawnLockFlash(new THREE.Vector3(GANTRY_X, 1.66, 0.16), 1.25);
+        state.cameraShake = 0.065;
+        phaseTextEl.textContent = 'PHASE 03 // VISOR SEALED - EYES ONLINE';
+      });
+      const eyeRamp = Ease.outCubic(Ease.clamp01((t - FACEPLATE_END) / 0.08));
+      armorMaterials.eyeSlits.emissiveIntensity = eyeRamp * 6.5;
+    }
+  }
+
+  else if (t < 6.6) {
+    state.phase = PHASES.LAUNCH_POSE;
+    phaseTextEl.textContent = 'PHASE 04 // THRUSTERS SPOOLING';
+    for (const part of armorParts) {
+      if (!part.locked) {
+        part.locked = true;
+        part.joint.add(part.wrapper);
+        part.wrapper.position.copy(part.homeLocalPos);
+        part.wrapper.quaternion.copy(part.homeLocalQuat);
+      }
+    }
+    armorMaterials.eyeSlits.emissiveIntensity = 6.5;
+    triggerOnce('audio_thruster_spool', () => audio.playThrusterSpool());
+    const crouchU = Ease.inOutCubic(Ease.clamp01((t - 5.6) / 0.58));
+    const chargeU = Ease.clamp01((t - 5.75) / 0.85);
+    const jitter = Math.sin(t * 72) * chargeU;
+    operator.root.position.set(GANTRY_X, 0, 0);
+    operator.root.rotation.set(0, 0, 0);
+    resetPose(operator);
+    applyLaunchCrouchPose(operator, crouchU, jitter);
+    for (const flap of backFlaps) flap.rotation.x = 0.35 * crouchU;
+    const flicker = 0.9 + Math.random() * 0.25;
+    armorMaterials.repulsor.emissiveIntensity = 0.6 + chargeU * 6.0;
+    for (const cone of thrusterCones) {
+      cone.visible = chargeU > 0.04;
+      const sx = (0.35 + chargeU * 0.85) * flicker;
+      const sy = (0.25 + chargeU * 1.15) * flicker;
+      cone.scale.set(sx, sy, sx);
+    }
+    thrusterLight.position.set(GANTRY_X, 0.55, 0.25);
+    thrusterLight.intensity = chargeU * 22 * flicker;
+    state.cameraShake = Math.max(state.cameraShake, chargeU * 0.028);
+    const doorU = Ease.inOutCubic(Ease.clamp01((t - 5.85) / 0.95));
+    doorLeft.position.x = GANTRY_X - doorU * 3.85;
+    doorRight.position.x = GANTRY_X + doorU * 3.85;
+    dustMat.opacity = chargeU * 0.72;
+    const dArr = dustGeo.attributes.position.array;
+    for (let i = 0; i < DUST_COUNT; i++) {
+      const v = dustVel[i];
+      const age = ((t - 5.65) * 1.55 + v.phase) % 1.0;
+      dArr[i * 3] = GANTRY_X + v.vx * age * (0.4 + chargeU * 0.9);
+      dArr[i * 3 + 1] = 0.04 + v.vy * age * age * 0.85;
+      dArr[i * 3 + 2] = v.vz * age * (0.4 + chargeU * 0.9);
+    }
+    dustGeo.attributes.position.needsUpdate = true;
+  }
+
+  else if (t < 8.2) {
+    state.phase = PHASES.LAUNCH;
+    phaseTextEl.textContent = 'PHASE 05 // SUPERSONIC ASCENT';
+    triggerOnce('audio_launch_roar', () => {
+      audio.playLaunchRoar();
+      state.cameraShake = 0.14;
+      spawnLockFlash(new THREE.Vector3(GANTRY_X, 0.35, 0), 2.2);
+    });
+    const p = Ease.clamp01((t - 6.6) / 1.6);
+    const doorU = Ease.inOutCubic(Ease.clamp01((t - 5.85) / 0.95));
+    doorLeft.position.x = GANTRY_X - doorU * 3.85;
+    doorRight.position.x = GANTRY_X + doorU * 3.85;
+    const altitude = 148 * Math.pow(p, 2.35);
+    operator.root.position.set(GANTRY_X, altitude, 0);
+    operator.root.rotation.set(0, 0, 0);
+    const straightU = Ease.outCubic(Ease.clamp01(p / 0.32));
+    resetPose(operator);
+    applyFlightPose(operator, straightU);
+    for (const flap of backFlaps) flap.rotation.x = THREE.MathUtils.lerp(0.35, 0.18, straightU);
+    const flick = 0.88 + Math.random() * 0.3;
+    for (const cone of thrusterCones) {
+      cone.visible = true;
+      cone.scale.set(1.15 * flick, (2.2 + p * 1.4) * flick, 1.15 * flick);
+    }
+    thrusterLight.position.set(GANTRY_X, altitude - 0.5, 0.3);
+    thrusterLight.intensity = 34 * flick;
+    dustMat.opacity = Math.max(0, (1 - p * 3.0) * 0.72);
+    scene.fog.density = THREE.MathUtils.lerp(0.024, 0.0022, Ease.outCubic(p));
+    trailMat.opacity = 0.85;
+    const tArr = trailGeo.attributes.position.array;
+    for (let i = 0; i < TRAIL_COUNT; i++) {
+      const m = trailMeta[i];
+      m.age = (m.age + dt * 2.8) % 1.0;
+      const spread = m.age * 0.9;
+      tArr[i * 3] = GANTRY_X + m.ox * (1 + spread);
+      tArr[i * 3 + 1] = altitude - m.age * (6.5 + p * 14.0);
+      tArr[i * 3 + 2] = m.oz * (1 + spread);
+    }
+    trailGeo.attributes.position.needsUpdate = true;
+    speedLinesGroup.visible = true;
+    speedLinesGroup.position.set(GANTRY_X, altitude, 0);
+    speedLineMat.opacity = Math.sin(p * Math.PI) * 0.42;
+    for (const sl of speedLineItems) {
+      sl.yOff -= sl.spd * dt;
+      if (sl.yOff < -17) sl.yOff += 34;
+      sl.mesh.position.y = sl.yOff;
+    }
+  }
+
+  else {
+    const transT = t - 8.2;
+    const altitude = 148 + transT * 62;
+    operator.root.position.set(GANTRY_X, altitude, 0);
+    resetPose(operator);
+    applyFlightPose(operator, 1.0);
+    const flick = 0.9 + Math.random() * 0.22;
+    for (const cone of thrusterCones) {
+      cone.visible = true;
+      cone.scale.set(1.1 * flick, 3.0 * flick, 1.1 * flick);
+    }
+    thrusterLight.position.set(GANTRY_X, altitude - 0.5, 0.3);
+    thrusterLight.intensity = 28 * flick;
+    speedLinesGroup.position.set(GANTRY_X, altitude, 0);
+    speedLineMat.opacity = Math.max(0.08, 0.35 * (1 - Ease.clamp01(transT / 0.8)));
+    for (const sl of speedLineItems) {
+      sl.yOff -= sl.spd * dt;
+      if (sl.yOff < -17) sl.yOff += 34;
+      sl.mesh.position.y = sl.yOff;
+    }
+    if (t < 9.0) {
+      state.phase = PHASES.VISOR_TRANSITION;
+      phaseTextEl.textContent = 'PHASE 06 // VISOR LINK ENGAGING';
+      let flashOp = 0;
+      if (transT > 0.44 && transT <= 0.62) {
+        flashOp = Ease.inQuad((transT - 0.44) / 0.18);
+      } else if (transT > 0.62) {
+        flashOp = 1.0 - Ease.outCubic((transT - 0.62) / 0.22);
+      }
+      flashOverlay.style.opacity = flashOp.toFixed(3);
+      if (transT >= 0.62) {
+        triggerOnce('hud_online', () => {
+          visorHud.classList.add('active');
+          replayBtn.classList.remove('hidden');
+          phaseTextEl.textContent = 'STATUS: VISOR ONLINE';
+        });
+      }
+    } else {
+      state.phase = PHASES.HUD_ACTIVE;
+      flashOverlay.style.opacity = '0';
+      visorHud.classList.add('active');
+      replayBtn.classList.remove('hidden');
+      const liveAlt = Math.floor(1840 + (t - 9.0) * 380);
+      hudAltEl.textContent = `${liveAlt.toLocaleString()} M`;
+    }
+  }
+
+  operator.root.updateMatrixWorld(true);
+  updateCamera(t, dt);
+}
+
+// ============================================================================
+// 11. ANIMATION LOOP & RESIZE
+// ============================================================================
+resetSimulation(false);
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  updateSequence(dt);
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
