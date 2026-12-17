@@ -123,8 +123,8 @@ section{padding:130px var(--pad)}
 .proj-card{position:sticky;top:96px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-card);display:grid;grid-template-columns:55% 45%;min-height:540px;overflow:hidden}
 .proj-card.flip{grid-template-columns:45% 55%}
 .proj-card.flip .proj-img{order:2}
-.proj-img{position:relative;overflow:hidden;min-height:340px;background:#0d0d0f}
-.proj-img img{width:100%;height:100%;object-fit:cover;object-position:top;transition:transform .8s cubic-bezier(.22,1,.36,1)}
+.proj-img{position:relative;overflow:hidden;min-height:340px;background:#141518}
+.proj-img img{width:100%;height:100%;object-fit:contain;object-position:center;transition:transform .8s cubic-bezier(.22,1,.36,1)}
 .proj-card:hover .proj-img img{transform:scale(1.035)}
 .proj-img .chip{position:absolute;top:22px;right:22px;width:46px;height:46px;border-radius:50%;background:rgba(10,10,11,.75);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff;z-index:2}
 .cover-type{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:34px;background:radial-gradient(circle at 80% 10%,rgba(255,255,255,.09),transparent 55%),#101012}
