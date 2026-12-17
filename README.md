@@ -1,16 +1,21 @@
-
 # Kartikey Singh — Portfolio
 
-Personal portfolio website of Kartikey Singh, AI/ML developer building voice agents, workflow automations, and RAG chatbots.
+AI Systems Architect. Automotive AI, autonomous agents, simulation and physics AI, AI security.
 
-**Live:** [https://portfolio-lyajxote4-kartikeysingh009.vercel.app](https://portfolio-kartikeysingh009.vercel.app/)
+Live: https://portfolio-kartikeysingh009.vercel.app
 
-## Tech
-- HTML + CSS (single-page static site)
-- Google Fonts (Fraunces + Inter)
+## Inside
 
-## Run locally
-Just open `index.html` in a browser — no build step needed.
+- Selected work with full case studies: AeroSurrogate, Verity, Solveto, Shadovane, Aletheia, Doksim
+- Engineering lab: concepts labelled honestly by state
+- Skills with live simulations, evidence explorer and a working terminal
+- Achievements and certificates, real entries only
+- Résumé with PDF download and print
 
-## Deploy
-Deployed on Vercel.
+Every number on the site is a measured result, with misses published next to hits.
+
+## Links
+
+- GitHub: https://github.com/KARTIKEYSINGH009
+- LinkedIn: https://www.linkedin.com/in/kartikeysingh-ks07
+- Fiverr: https://www.fiverr.com/singhkartikey
