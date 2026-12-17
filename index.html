@@ -448,7 +448,7 @@ const PROJECTS=[
 desc:"A physics-informed ML surrogate that predicts a car's drag coefficient from geometry, with an inverse optimizer on top.",
 problem:"CFD runs are slow and expensive. Designers need a drag estimate in milliseconds, with honest error bars, before they commit to a solver run.",
 tech:["Python","LightGBM","SVR","Conformal prediction","Next.js"],techline:"PYTHON · ML SURROGATE · CFD DATA",
-img:"assets/aero.jpg",live:"https://aerosurrogate.vercel.app",repo:GH,
+img:"assets/thumb-aerosurrogate.jpg",live:"https://aerosurrogate.vercel.app",repo:GH,
 arch:["23 geometry parameters in","Pooled ensemble: Ridge-splines + SVR + LightGBM","Conformal interval on every prediction","Inverse optimizer proposes geometry"],
 metrics:[["0.9168","Test R², pooled ensemble (559-design test)"],["0.0052","Test MAE on drag coefficient"],["0.6 ms","Prediction latency"]],
 body:{overview:"AeroSurrogate learns the mapping from 23 car-geometry parameters to drag coefficient (Cd) from 4,051 DrivAerNet++ CFD designs, then answers in about 0.6 milliseconds what a CFD run answers in hours. An inverse optimizer searches geometry space against the surrogate to propose lower-drag shapes.",
@@ -461,7 +461,7 @@ future:"Close the gap to MAE under 0.005, then hand candidates to Solveto's trus
 desc:"An AI firewall for LLM apps. It inspects prompts before they reach the model and blocks injections with a recorded reason.",
 problem:"A chatbot can be talked into saying yes to something nobody approved, with no record, no undo and no explanation. Verity is the checkpoint in front of that moment.",
 tech:["Python","FastAPI","Classifier","Guard rules","Vercel"],techline:"PYTHON · LLM FIREWALL · EVALS",
-img:"assets/verity.jpg",live:"https://verity-nine-flame.vercel.app",repo:GH+"/verity",
+img:"assets/thumb-verity.jpg",live:"https://verity-nine-flame.vercel.app",repo:GH+"/verity",
 arch:["Prompt arrives at gateway","Guard rules: persona, authority, policy","4,301-example classifier scores intent","Allow / block with reason recorded"],
 metrics:[["4,301","Classifier training examples"],["356","Tests in the suite, all passing"],["90.0%","Detection on RUN-1023, 108 of 120"]],
 body:{overview:"Verity sits between users and an LLM application and decides, per prompt, whether it passes. Rule-based guards catch persona extraction, authority demands and policy bypass attempts; a classifier trained on 4,301 examples scores the rest. Every decision carries a reason.",
@@ -474,7 +474,7 @@ future:"Judge-gated second opinion on ambiguous prompts, multilingual coverage, 
 desc:"A lie detector for AI car design. It stops optimizers reward-hacking a surrogate's blind spots and routes boundary candidates to real CFD.",
 problem:"An optimizer will find the place where your surrogate is most wrong and call it the best car. Solveto exists to catch that lie before it costs a CFD budget.",
 tech:["Python","Conformal methods","OOD detection","DrivAerML"],techline:"CONFORMAL · OOD DETECTION · CFD ROUTING",
-img:null,cover:["SOLVETO","484 DrivAerML runs","Claimed Cd 0.2150","Best true Cd 0.2370","Solver signs off"],
+img:"assets/thumb-solveto.jpg",cover:["SOLVETO","484 DrivAerML runs","Claimed Cd 0.2150","Best true Cd 0.2370","Solver signs off"],
 live:"https://solveto-aero.vercel.app",repo:GH+"/solveto",
 arch:["Optimizer proposes candidate","Trust region checks conformal bound","OOD shift detection on physics regime","Boundary cases routed to real CFD"],
 metrics:[["484","Public DrivAerML runs studied"],["89.6%","Low-drag coverage at 15 active labels"],["70%","Routing catch rate, the honest miss"]],
@@ -643,7 +643,7 @@ ${STORIES.slice(0,3).map(s=>`<div class="ach-row rv"><h3>${s.title}</h3><p>${s.b
 </div></section>
 
 <div class="person"><div class="person-panel">
-<div class="rv"><img src="assets/kartikey-person.jpg" alt="Kartikey Singh"><div class="loc mono">India · IST</div></div>
+<div class="rv"><img src="assets/person-crazy.jpg" alt="Clay car model and sketch notebook on a builder desk at night"><div class="loc mono">India · IST</div></div>
 <div class="rv"><div class="eyebrow">05 / The person behind the work</div>
 <h2>Always curious. Always building.</h2>
 <p>Automotive AI is the home ground: drag surrogates, generative design, trust regions that keep optimizers honest. Around it, agents that act with guardrails and security systems that measure themselves in public.</p>
