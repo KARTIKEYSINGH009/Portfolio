@@ -2,7 +2,7 @@
 
 AI Systems Architect. Automotive AI, autonomous agents, simulation and physics AI, AI security.
 
-Live: https://portfolio-kartikeysingh009.vercel.app
+Live: https://developer-kartikey.vercel.app
 
 ## Inside
 
