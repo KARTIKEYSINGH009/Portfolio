@@ -78,6 +78,20 @@ img{display:block;max-width:100%}
 .rv{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.22,1,.36,1)}
 .rv.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+@keyframes heroFade{from{opacity:0}to{opacity:1}}
+.hero-light h2 .hl{display:block;opacity:0;animation:heroFade .65s ease-out forwards}
+.hero-light h2 .hl:nth-child(1){animation-delay:0s}
+.hero-light h2 .hl:nth-child(2){animation-delay:.08s}
+.hero-light h2 .hl:nth-child(3){animation-delay:.16s}
+.hero-light h2 .hl:nth-child(4){animation-delay:.24s}
+.hero-light h2 .hl:nth-child(5){animation-delay:.32s}
+.hero-light h2 .hl:nth-child(6){animation-delay:.4s}
+.hero-cta a{opacity:0;animation:heroFade .6s ease-out forwards}
+.hero-cta a:nth-child(1){animation-delay:.45s}
+.hero-cta a:nth-child(2){animation-delay:.55s}
+.hero-meta,.hero-resume{opacity:0;animation:heroFade .7s ease-out .85s forwards}
+@media(prefers-reduced-motion:reduce){.hero-light h2 .hl,.hero-cta a,.hero-meta,.hero-resume{opacity:1;animation:none}}
+
 section{padding:130px var(--pad)}
 .h2{font-size:clamp(42px,5.4vw,76px);font-weight:600;letter-spacing:-.03em;line-height:1.04}
 .gray{color:#8a8a90}
@@ -586,12 +600,12 @@ return `<div class="hero"><div class="hero-frame">
 <aside class="hero-light">
 <nav><a href="#/works">Work</a><a href="#/about">About</a><a href="#/expertise">Expertise</a><a href="#/contact">Contact</a></nav>
 <div class="eyebrow">Intelligence, applied.</div>
-<h2>Hi, I'm Kartikey. I build intelligent systems and turn hard engineering problems into working products.</h2>
+<h2><span class="hl">Hi, I'm Kartikey.</span><span class="hl">I build intelligent</span><span class="hl">systems and turn hard</span><span class="hl">engineering problems</span><span class="hl">into working</span><span class="hl">products.</span></h2>
 <p class="sub">Thoughtfully engineered.<br>Measured honestly.</p>
-<div class="mono" style="color:#7a7a80;margin-top:44px">The résumé</div>
+<div class="hero-resume"><div class="mono" style="color:#7a7a80;margin-top:44px">The résumé</div>
 <div class="resume-card"><div class="nm">Kartikey Singh</div><div class="rl">AI Systems Architect<br>Automotive AI · Simulation · AI Security</div>
 <a class="btn-black" href="assets/Kartikey-Singh-Resume.pdf" download>Download CV <span class="arr">↗</span></a></div>
-<div class="foot mono">Machine Learning · Python · Generative AI<br>Web Development · CFD Aerodynamics<br>India · IST</div>
+<div class="foot mono">Machine Learning · Python · Generative AI<br>Web Development · CFD Aerodynamics<br>India · IST</div></div>
 </aside></div></div>
 
 <section class="context">
