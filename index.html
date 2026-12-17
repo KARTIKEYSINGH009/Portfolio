@@ -867,7 +867,7 @@ return `<div class="page">${topbar()}
 <div class="about-intro"><div>
 <div class="eyebrow rv">The short version</div>
 <p class="lead-big rv" style="margin-top:26px">I build AI systems for the automotive world and the agent world, and I publish the measurements either way. <span>Surrogates, firewalls, claim checkers, a mentalist named Sam. Different problems, one rule: the number has to survive being checked.</span></p>
-</div><div class="rv"><img src="assets/kartikey-about.jpg" alt="Kartikey Singh"><div class="mono" style="color:var(--muted);margin-top:18px">India · IST</div></div></div>
+</div><div class="rv"><img src="assets/kartikey-about-leather.jpg" alt="Kartikey Singh"><div class="mono" style="color:var(--muted);margin-top:18px">India · IST</div></div></div>
 
 <div class="exp-sec"><div class="eyebrow">How I got here</div><h2>Built in the open.</h2>
 <div class="timeline">
@@ -1052,15 +1052,16 @@ el.onmouseenter=()=>{cur.textContent=el.dataset.cursor;cur.classList.add("big")}
 el.onmouseleave=()=>{cur.textContent="";cur.classList.remove("big")};});}
 document.addEventListener("mousemove",e=>{const c=$("#cursor");c.style.left=e.clientX+"px";c.style.top=e.clientY+"px"});
 
-let lastY=0;
+let lastY=0,navAccum=0,navTick=false;
 function onScroll(){
 const y=scrollY,nav=$("#floatnav");
 const pastHero=y>innerHeight*.72||(location.hash&&location.hash!=="#/"&&y>240);
-nav.classList.toggle("show",pastHero&&y<lastY+2||pastHero&&y>lastY&&y<300?pastHero&&y<=lastY+2:false);
-if(pastHero&&y>lastY+6)nav.classList.remove("show");
-if(pastHero&&y<lastY-2)nav.classList.add("show");
-if(!pastHero)nav.classList.remove("show");
-lastY=y;
+const dy=y-lastY;lastY=y;
+if(!pastHero){nav.classList.remove("show");navAccum=0}
+else if(Math.abs(dy)>=2){
+navAccum=Math.max(-140,Math.min(140,navAccum+dy));
+if(navAccum>90&&nav.classList.contains("show")){nav.classList.remove("show");navAccum=0}
+else if(navAccum<-45&&!nav.classList.contains("show")){nav.classList.add("show");navAccum=0}}
 const m=$("#marqueeTxt");
 if(m){const r=m.parentElement.getBoundingClientRect();const p=(innerHeight-r.top)/(innerHeight+r.height);m.style.transform=`translateX(${(-p*420+60)}px)`}
 const cards=$$("#featStack .proj-card"),counter=$("#workCounter");
@@ -1090,7 +1091,7 @@ else{html=homePage()}
 if(!path.startsWith("/works/"))document.title=TITLES[path]||TITLES["/"];
 $("#main").innerHTML=html;
 $("#foot").innerHTML=footerHTML();
-scrollTo(0,0);lastY=0;$("#floatnav").classList.remove("show");
+scrollTo(0,0);lastY=0;navAccum=0;$("#floatnav").classList.remove("show");
 if(init)init();
 bindReveals();bindCursor();onScroll();}
 addEventListener("hashchange",route);
