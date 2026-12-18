@@ -419,7 +419,9 @@ select:focus,input:focus,textarea:focus{border-color:rgba(255,255,255,.5)}
 .works-grid,.sim-grid,.mind-grid{grid-template-columns:1fr}
 .menu-grid{grid-template-columns:1fr}
 .menu-side{max-width:380px}
-.context-grid,.ach-grid,.person-panel,.about-intro,.contact-grid,.resume-grid,.case-grid{grid-template-columns:1fr}
+.context-grid,.ach-grid,.person-panel,.about-intro,.contact-grid,.resume-grid{grid-template-columns:1fr}
+.case-grid{grid-template-columns:minmax(0,1fr)}
+.toc,.case-body{min-width:0}
 .toc{position:static;flex-direction:row;flex-wrap:wrap}
 .stats-row{grid-template-columns:1fr 1fr}
 .case-meta,.modal-meta{grid-template-columns:1fr 1fr}
@@ -435,9 +437,12 @@ section{padding:84px var(--pad)}
 .hero-tag{display:none}
 .hero-name{font-size:15.6vw;margin-top:34px}
 .hero-photo{width:84%;height:50%;opacity:.48}
-.hero-cutout{width:72%;height:56%;left:67%}
-.hero-bottom{max-width:74%}
-.hero-role,.hero-meta{text-shadow:0 1px 12px rgba(0,0,0,.85)}
+.hero-cutout{width:66%;height:54%;left:70%}
+.hero-bottom{max-width:62%}
+.hero-cta a{white-space:nowrap}
+.hero-meta span{font-size:13px!important}
+.hero-role,.hero-meta{text-shadow:0 1px 12px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.9)}
+.hero-meta{color:#c9c9cf}
 .lab-cols,.tool-grid,.steps3,.cert-grid,.stats-row{grid-template-columns:1fr}
 .lab-col{border-left:none;padding-left:0;border-top:1px solid var(--border);padding-top:30px}
 .proj-txt,.story-txt{padding:36px 28px}
@@ -450,6 +455,7 @@ section{padding:84px var(--pad)}
 footer{padding:90px var(--pad) 36px}
 .modal-card{padding:36px 26px}
 .form-card{padding:32px 24px}
+.next-proj{flex-direction:column;align-items:flex-start}
 }
 @media print{#floatnav,#menu,#cursor,footer,.topbar{display:none!important}body{background:#fff;color:#000}}
 </style>
@@ -528,7 +534,7 @@ future:"Ensemble re-ranking of generated candidates plus bias calibration, then 
 desc:"A verification-first claim checker. Paste an answer, it audits every claim against sources and shows the ledger, claim by claim.",
 problem:"AI answers sound certain whether they are right or not. Aletheia makes each claim show its evidence, or admit it has none.",
 tech:["TypeScript","Claim extraction","Source retrieval","Verdict ledger"],techline:"TYPESCRIPT · CLAIM AUDIT · SOURCES",
-img:"assets/aletheia.jpg",live:"https://aletheia-ochre.vercel.app",repo:GH,
+img:"assets/thumb-aletheia.jpg",live:"https://aletheia-ochre.vercel.app",repo:GH,
 arch:["Paste text or ask a question","Claims extracted and typed","Sources retrieved per claim","Ledger: supported, disputed, unverified"],
 metrics:[["3","Verdict states, no fake precision"],["Live","Free-stack keys serving in production"],["1","Fox, synced to the work, never random"]],
 body:{overview:"Aletheia is a Paste Audit tool: drop in an AI answer or any text and it extracts the claims, retrieves sources for each, and renders a ledger with a diff view. Chat is the support act; the audit is the product.",
@@ -541,7 +547,7 @@ future:"Sharper claim typing, more source depth per claim, and audit reports tha
 desc:"Sam Bennett: a living presence beside you who watches, notices, reads people and situations, remembers, and gives the one move nobody else saw.",
 problem:"People misread the room they are standing in. Sam reads the thread, the pause and the pattern, then says the thing that changes the next move.",
 tech:["Agents","Behavioural parsing","Memory notebook","Labels, not percentages"],techline:"AGENTS · BEHAVIOUR READING · MEMORY",
-img:"assets/doksim.jpg",live:"https://doksim.vercel.app",repo:GH,
+img:"assets/thumb-doksim.jpg",live:"https://doksim.vercel.app",repo:GH,
 arch:["Sam speaks first, in his office","Thread reading as one trick among many","Notebook memory across sittings","Evidence labels, never lie detection"],
 metrics:[["v3","Full-body minimalist Sam, live"],["0","Percentages. Labels only, by rule"],["1","Original character, built from scratch"]],
 body:{overview:"Doksim is Sam Bennett, an original character: the mentalist pulled into real life. He sits with you, notices what others miss, remembers what you told him, teases, protects, and hands you the one move nobody else saw. Reading a chat thread is one of his tricks, not the product.",
